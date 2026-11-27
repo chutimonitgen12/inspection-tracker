@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบตรวจงานและสรุปช่าง (Multi-Project Renovation Tracker)</title>
+
+  <!-- Google Fonts: Prompt & Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Sarabun', 'sans-serif'],
+            doc: ['Sarabun', 'Prompt', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-modal { animation: modalIn 0.16s ease-out forwards; }
+
+    #print-report-area { display: none; }
+
+    /* A4 Formal Print Styling */
+    @media print {
+      @page { size: A4; margin: 12mm 14mm; }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-family: 'Sarabun', 'Prompt', sans-serif !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      #print-report-area { display: block !important; }
+      .page-break-avoid { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION SHELL (ซ่อนอัตโนมัติเมื่อพิมพ์ PDF) -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="no-print flex-1 flex flex-col pb-20 md:pb-8">
+
+    <!-- Top Sticky Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 cursor-pointer" onclick="openAllProjectsView()">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-400">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-lg font-semibold leading-tight truncate">ระบบตรวจงานและสรุปช่าง</h1>
+              <p class="text-[11px] text-slate-400 truncate">Multi-Project Renovation Tracker</p>
+            </div>
+          </div>
+
+          <!-- Mobile Settings Button -->
+          <button type="button" onclick="openSettingsModal()" class="sm:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" title="ตั้งค่าและสำรองข้อมูล">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+
+        <!-- Project Switcher & All Projects Controls -->
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <svg class="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+            <select id="header-project-switcher" onchange="handleProjectSwitch(this.value)" class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium border border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400 appearance-none cursor-pointer truncate"></select>
+            <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+
+          <button id="btn-all-projects" type="button" onclick="openAllProjectsView()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold shrink-0 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span class="hidden sm:inline">จัดการทุกโปรเจกต์</span>
+            <span class="sm:hidden">โปรเจกต์</span>
+          </button>
+
+          <button type="button" onclick="openSettingsModal()" class="hidden sm:inline-flex items-center justify-center p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer shrink-0" title="ตั้งค่าและสำรองข้อมูล">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud Sync Status Bar -->
+      <div class="bg-slate-800/95 border-t border-slate-700/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="cloud-status-text" class="text-slate-200 font-medium truncate">Cloud Sync: ยังไม่เชื่อมต่อ Google Sheets</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-cloud-pull" type="button" onclick="pullFromCloud({ silent: false })" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition cursor-pointer disabled:opacity-40" title="ดึงข้อมูลล่าสุดจาก Google Sheets (Pull)">
+              <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
+              <span class="hidden sm:inline">ดึงข้อมูลล่าสุด</span>
+              <span class="sm:hidden">Pull</span>
+            </button>
+            <button id="btn-cloud-push" type="button" onclick="pushToCloud({ silent: false })" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition cursor-pointer disabled:opacity-40" title="บันทึกข้อมูลขึ้น Google Sheets (Push)">
+              <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+              <span class="hidden sm:inline">บันทึกขึ้น Cloud</span>
+              <span class="sm:hidden">Push</span>
+            </button>
+            <button type="button" onclick="openCloudSyncModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+              <span>ตั้งค่า Cloud</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav id="desktop-project-nav" class="hidden md:block bg-slate-800/80 border-t border-slate-700/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+          <div class="flex gap-1">
+            <button type="button" onclick="switchTab('dashboard')" data-tab-btn="dashboard" class="nav-tab-desktop flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              <span>ภาพรวม</span>
+            </button>
+            <button type="button" onclick="switchTab('survey')" data-tab-btn="survey" class="nav-tab-desktop flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+              <span>สำรวจงาน (รายการหลัก)</span>
+            </button>
+            <button type="button" onclick="switchTab('inspect')" data-tab-btn="inspect" class="nav-tab-desktop flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+              <span>ตรวจอัพเดตงาน</span>
+            </button>
+            <button type="button" onclick="switchTab('export')" data-tab-btn="export" class="nav-tab-desktop flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+              <span>สรุปส่ง LINE &amp; Export</span>
+            </button>
+          </div>
+          <div id="desktop-nav-project-badge" class="text-xs text-slate-400 truncate max-w-xs"></div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 0: ALL PROJECTS OVERVIEW -->
+      <!-- ================================================================= -->
+      <section id="view-projects" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full mb-1.5">ภาพรวมทุกโปรเจกต์</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">จัดการโปรเจกต์ตรวจงานทั้งหมด</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">แยกโซน รายการสำรวจ และประวัติการตรวจงานของแต่ละไซต์งานออกจากกันอย่างอิสระ</p>
+          </div>
+          <button type="button" onclick="openCreateProjectModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+            <span>สร้างโปรเจกต์ใหม่</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">จำนวนโปรเจกต์ทั้งหมด</p>
+            <p id="all-proj-count" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">รายการซ่อมรวมทุกโปรเจกต์</p>
+            <p id="all-proj-items" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-200 p-4">
+            <p class="text-xs text-emerald-700">ซ่อมแล้วรวม</p>
+            <p id="all-proj-done" class="text-2xl font-bold text-emerald-700 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-amber-200 p-4">
+            <p class="text-xs text-amber-700">กำลังดำเนินการรวม</p>
+            <p id="all-proj-progress" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PROJECT WORKSPACE (4 TABS) -->
+      <!-- ================================================================= -->
+      <div id="view-project-workspace">
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel space-y-5">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div class="space-y-1.5 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                    โปรเจกต์ปัจจุบัน
+                  </span>
+                  <span id="dash-start-date-badge" class="hidden inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+                    เริ่มงาน: <span id="dash-start-date"></span>
+                  </span>
+                </div>
+                <h2 id="dash-project-name" class="text-xl sm:text-2xl font-bold text-slate-900 pt-0.5"></h2>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600 pt-1">
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>ช่าง/ผู้รับเหมา: <strong id="dash-contractor" class="text-slate-800 font-medium"></strong></span>
+                  </span>
+                  <span id="dash-location-wrap" class="inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span id="dash-location"></span>
+                  </span>
+                </div>
+                <p id="dash-project-note" class="hidden text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mt-2"></p>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button type="button" onclick="openEditProjectModal(appState.activeProjectId)" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  <span>แก้ไขข้อมูล</span>
+                </button>
+                <button type="button" onclick="switchTab('inspect')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+                  <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                  <span>ตรวจงานรอบใหม่</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mt-6 pt-5 border-t border-slate-100">
+              <div class="flex items-end justify-between mb-2">
+                <span class="text-sm font-medium text-slate-600">ความคืบหน้างานทั้งหมด (ซ่อมแล้ว)</span>
+                <div class="text-right">
+                  <span id="dash-progress-percent" class="text-2xl font-bold text-emerald-600">0%</span>
+                  <span id="dash-progress-fraction" class="text-xs text-slate-500 ml-1">(0/0 รายการ)</span>
+                </div>
+              </div>
+              <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+                <div id="dash-bar-done" class="bg-emerald-500 h-full transition-all duration-500" style="width:0%"></div>
+                <div id="dash-bar-progress" class="bg-amber-400 h-full transition-all duration-500" style="width:0%"></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ซ่อมแล้ว</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> กำลังดำเนินการ</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span> ยังไม่ได้เริ่ม</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-medium">งานทั้งหมด</p>
+                <p id="kpi-total" class="text-2xl font-bold text-slate-900">0</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-emerald-200 p-4 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <div>
+                <p class="text-xs text-emerald-700 font-medium">ซ่อมแล้ว</p>
+                <p id="kpi-done" class="text-2xl font-bold text-emerald-700">0</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+              </div>
+              <div>
+                <p class="text-xs text-amber-700 font-medium">กำลังดำเนินการ</p>
+                <p id="kpi-in-progress" class="text-2xl font-bold text-amber-600">0</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-rose-200 p-4 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div>
+                <p class="text-xs text-rose-700 font-medium">ยังไม่ได้เริ่ม</p>
+                <p id="kpi-not-started" class="text-2xl font-bold text-rose-700">0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zone Breakdown + Latest Inspection -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-slate-900">ความคืบหน้าแยกตามโซน</h3>
+                <button type="button" onclick="switchTab('survey')" class="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer">จัดการโซน/รายการ →</button>
+              </div>
+              <div id="dash-zone-list" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900 mb-4">การเข้าตรวจงานล่าสุด</h3>
+                <div id="dash-latest-inspection"></div>
+              </div>
+              <div class="mt-5 pt-4 border-t border-slate-100">
+                <button type="button" onclick="switchTab('export')" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <span>สรุปข้อความส่ง LINE ทีม</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SURVEY / MASTER LIST -->
+        <section id="tab-survey" class="tab-panel hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Manage Zones -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+              <h3 class="text-base font-semibold text-slate-900 mb-3">จัดการโซนพื้นที่</h3>
+              <form onsubmit="handleAddZone(event)" class="flex gap-2 mb-4">
+                <input type="text" id="input-zone-name" placeholder="เช่น ห้องนอนใหญ่, ระเบียง" required class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium shrink-0 transition cursor-pointer">เพิ่มโซน</button>
+              </form>
+              <div class="text-xs font-medium text-slate-500 mb-2">โซนทั้งหมด (<span id="zone-count">0</span>)</div>
+              <div id="zone-chips-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Add Repair Item -->
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+              <h3 class="text-base font-semibold text-slate-900 mb-3">เพิ่มรายการสำรวจ / งานซ่อมรีโนเวท</h3>
+              <form onsubmit="handleAddItem(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">เลือกโซน *</label>
+                  <select id="input-item-zone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">สถานะเริ่มต้น</label>
+                  <select id="input-item-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                    <option value="not_started" selected>⬜ ยังไม่ได้เริ่ม</option>
+                    <option value="in_progress">🔄 กำลังดำเนินการ</option>
+                    <option value="done">✅ ซ่อมแล้ว</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อรายการซ่อม / รีโนเวท *</label>
+                  <input type="text" id="input-item-title" placeholder="เช่น เปลี่ยนก๊อกน้ำอ่างล้างหน้า, ซ่อมรอยร้าวผนัง" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+                <div class="sm:col-span-2 flex flex-col sm:flex-row gap-3">
+                  <input type="text" id="input-item-detail" placeholder="รายละเอียดเพิ่มเติม / สเปควัสดุ (ถ้ามี)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shrink-0 transition cursor-pointer">
+                    <span>+ บันทึกรายการ</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filter-survey-zone" onchange="renderSurveyList()" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+              <select id="filter-survey-status" onchange="renderSurveyList()" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="all">ทุกสถานะ</option>
+                <option value="not_started">ยังไม่ได้เริ่ม</option>
+                <option value="in_progress">กำลังดำเนินการ</option>
+                <option value="done">ซ่อมแล้ว</option>
+              </select>
+            </div>
+            <div class="relative flex-1 sm:max-w-xs">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="filter-survey-search" oninput="renderSurveyList()" placeholder="ค้นหารายการซ่อม..." class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+          </div>
+
+          <div id="survey-grouped-list" class="space-y-4"></div>
+        </section>
+
+        <!-- TAB 3: INSPECT / DAILY UPDATE -->
+        <section id="tab-inspect" class="tab-panel hidden space-y-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-base font-semibold">บันทึกการเข้าตรวจอัพเดตงานรอบใหม่</h3>
+              <span class="text-xs text-slate-300">เลือกรายการที่ตรวจวันนี้และอัปเดตสถานะ ระบบจะอัปเดตรายการหลักให้อัตโนมัติ</span>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">วันที่เข้าตรวจงาน *</label>
+                  <input type="date" id="inspect-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">หัวข้อรอบตรวจ *</label>
+                  <input type="text" id="inspect-title" placeholder="เช่น ตรวจงานรอบที่ 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้ตรวจงาน</label>
+                  <input type="text" id="inspect-inspector" placeholder="เช่น คุณกานต์ (เจ้าของบ้าน)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุภาพรวมประจำวัน (ถ้ามี)</label>
+                  <input type="text" id="inspect-note" placeholder="เช่น ช่างเข้าหน้างาน 3 คน, สั่งวัสดุเพิ่มเรียบร้อย" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+              </div>
+
+              <!-- Filters & Quick Select -->
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <select id="inspect-filter-zone" onchange="renderInspectChecklist()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                  <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none bg-slate-100 px-3 py-2 rounded-xl">
+                    <input type="checkbox" id="inspect-only-unfinished" onchange="renderInspectChecklist()" class="w-4 h-4 rounded text-slate-900" />
+                    <span>เฉพาะงานที่ยังไม่เสร็จ</span>
+                  </label>
+                  <span id="inspect-selected-count" class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-lg">เลือกแล้ว 0 รายการ</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="selectUnfinishedInspect()" class="px-3 py-2 rounded-xl text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer">เลือกที่ยังไม่เสร็จ</button>
+                  <button type="button" onclick="toggleSelectAllInspect(true)" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">เลือกทั้งหมด</button>
+                  <button type="button" onclick="toggleSelectAllInspect(false)" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">ล้างการเลือก</button>
+                </div>
+              </div>
+
+              <div id="inspect-checklist-container" class="space-y-4"></div>
+
+              <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs text-slate-500">เคล็ดลับ: แตะปุ่มสถานะ (ซ่อมแล้ว / กำลังดำเนินการ / ยังไม่ได้เริ่ม) เพื่อเลือกรายการนั้นเข้าสู่รอบตรวจทันที</p>
+                <button type="button" onclick="handleSaveInspection()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                  <span>บันทึกการตรวจงาน</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-lg font-bold text-slate-900">ประวัติการเข้าตรวจงาน (<span id="history-count">0</span> รอบ)</h3>
+            <div id="inspection-history-list" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: LINE SUMMARY & EXPORT -->
+        <section id="tab-export" class="tab-panel hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- LINE Summary -->
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">สรุปข้อความสำหรับส่ง LINE ทีม</h3>
+                <p class="text-xs text-slate-500 mt-0.5">จัดรูปแบบพร้อมชื่อโปรเจกต์ ชื่อช่าง สถานที่ และอีโมจิเรียบร้อย สามารถแก้ไขก่อนคัดลอกได้</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">รูปแบบการสรุป</label>
+                  <select id="line-summary-mode" onchange="generateLineSummary()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    <option value="overall">📋 สรุปภาพรวมทั้งหมดของโปรเจกต์</option>
+                    <option value="log">📅 สรุปเฉพาะรอบตรวจตามวันที่...</option>
+                  </select>
+                </div>
+                <div id="line-log-select-wrap" class="hidden">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">เลือกรอบตรวจงาน</label>
+                  <select id="line-log-select" onchange="generateLineSummary()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                </div>
+                <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-1">
+                  <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="line-include-details" checked onchange="generateLineSummary()" class="w-4 h-4 rounded text-emerald-600" />
+                    <span>แสดงรายละเอียด/หมายเหตุของแต่ละรายการ</span>
+                  </label>
+                  <button type="button" onclick="generateLineSummary()" class="text-xs text-blue-600 hover:underline cursor-pointer">รีเฟรชข้อความ</button>
+                </div>
+              </div>
+
+              <textarea id="line-preview-text" rows="15" class="w-full p-4 rounded-xl border border-slate-300 bg-slate-50/50 text-sm font-sans leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"></textarea>
+
+              <button type="button" onclick="copyLineSummary()" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-base font-semibold shadow-sm transition cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <span>คัดลอกข้อความส่ง LINE</span>
+              </button>
+            </div>
+
+            <!-- Export & Backup -->
+            <div class="space-y-5">
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3.5">
+                <h3 class="text-base font-semibold text-slate-900">Export รายงานโปรเจกต์นี้</h3>
+                <button type="button" onclick="handlePrintPDF()" class="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-slate-900 hover:bg-slate-50 transition text-left cursor-pointer">
+                  <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                  </div>
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">พิมพ์รายงาน / บันทึก PDF</div>
+                    <div class="text-xs text-slate-500">จัดหน้า A4 แยกโซนพร้อมช่องเซ็นชื่อ</div>
+                  </div>
+                </button>
+
+                <button type="button" onclick="handleExportCSV()" class="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/40 transition text-left cursor-pointer">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
+                  </div>
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">Export Excel (CSV)</div>
+                    <div class="text-xs text-slate-500">รองรับภาษาไทยสมบูรณ์ (UTF-8 BOM)</div>
+                  </div>
+                </button>
+              </div>
+
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                <h3 class="text-base font-semibold text-slate-900">สำรอง &amp; กู้คืนข้อมูล (JSON)</h3>
+                <button type="button" onclick="handleExportSingleProjectJSON()" class="w-full px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium transition cursor-pointer">สำรองเฉพาะโปรเจกต์นี้ (JSON)</button>
+                <button type="button" onclick="handleExportAllProjectsJSON()" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition cursor-pointer">สำรองทุกโปรเจกต์ทั้งหมด (JSON)</button>
+                <label class="w-full block text-center px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium transition cursor-pointer">
+                  นำเข้าข้อมูล (Import JSON)
+                  <input type="file" id="input-import-json" accept=".json" onchange="handleImportJSON(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-project-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
+      <div class="grid grid-cols-4">
+        <button type="button" onclick="switchTab('dashboard')" data-tab-mobile="dashboard" class="nav-tab-mobile flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-medium transition cursor-pointer">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>ภาพรวม</span>
+        </button>
+        <button type="button" onclick="switchTab('survey')" data-tab-mobile="survey" class="nav-tab-mobile flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-medium transition cursor-pointer">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+          <span>สำรวจงาน</span>
+        </button>
+        <button type="button" onclick="switchTab('inspect')" data-tab-mobile="inspect" class="nav-tab-mobile flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-medium transition cursor-pointer">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+          <span>ตรวจงาน</span>
+        </button>
+        <button type="button" onclick="switchTab('export')" data-tab-mobile="export" class="nav-tab-mobile flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-medium transition cursor-pointer">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+          <span>สรุป/ส่งออก</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PRINT / PDF REPORT AREA -->
+  <!-- ===================================================================== -->
+  <div id="print-report-area" class="font-doc text-slate-900"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST CONTAINER -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS -->
+  <!-- ===================================================================== -->
+
+  <!-- Modal 1: Create / Edit Project -->
+  <div id="modal-project" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 animate-modal max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-project-heading" class="text-base font-bold text-slate-900">สร้างโปรเจกต์ใหม่</h3>
+        <button type="button" onclick="closeModal('modal-project')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveProjectModal(event)" class="space-y-3">
+        <input type="hidden" id="form-project-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อโปรเจกต์ *</label>
+          <input type="text" id="form-project-name" required placeholder="เช่น รีโนเวททาวน์โฮม สุขุมวิท 77" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ช่าง / ผู้รับเหมา</label>
+          <input type="text" id="form-project-contractor" placeholder="เช่น ทีมช่างสมชาย การช่าง" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">สถานที่ตั้งโครงการ</label>
+          <input type="text" id="form-project-location" placeholder="เช่น ซอยอ่อนนุช 17 กรุงเทพฯ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">วันที่เริ่มงาน</label>
+          <input type="date" id="form-project-start-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุโครงการ (ถ้ามี)</label>
+          <textarea id="form-project-note" rows="2" placeholder="รายละเอียดสัญญา หรือกำหนดส่งมอบ" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-project')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ยกเลิก</button>
+          <button type="submit" id="modal-project-submit-btn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edit Zone -->
+  <div id="modal-edit-zone" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 animate-modal">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">แก้ไขชื่อโซนพื้นที่</h3>
+        <button type="button" onclick="closeModal('modal-edit-zone')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveEditZone(event)" class="space-y-4">
+        <input type="hidden" id="edit-zone-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อโซน *</label>
+          <input type="text" id="edit-zone-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-edit-zone')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Edit Item -->
+  <div id="modal-edit-item" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 animate-modal">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">แก้ไขรายการซ่อม / รีโนเวท</h3>
+        <button type="button" onclick="closeModal('modal-edit-item')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveEditItem(event)" class="space-y-3">
+        <input type="hidden" id="edit-item-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">โซนพื้นที่ *</label>
+          <select id="edit-item-zone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อรายการ *</label>
+          <input type="text" id="edit-item-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
+          <input type="text" id="edit-item-detail" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">สถานะปัจจุบัน</label>
+          <select id="edit-item-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="not_started">⬜ ยังไม่ได้เริ่ม</option>
+            <option value="in_progress">🔄 กำลังดำเนินการ</option>
+            <option value="done">✅ ซ่อมแล้ว</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-edit-item')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Inspection Log Detail -->
+  <div id="modal-log-detail" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 animate-modal max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <span id="modal-log-date" class="inline-block text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg mb-1"></span>
+          <h3 id="modal-log-title" class="text-base font-bold text-slate-900"></h3>
+          <p id="modal-log-meta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal('modal-log-detail')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <div id="modal-log-entries" class="divide-y divide-slate-100 overflow-y-auto my-2 flex-1"></div>
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button type="button" id="modal-log-line-btn" class="px-4 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-xs sm:text-sm font-semibold cursor-pointer">สรุปรอบนี้ส่ง LINE</button>
+        <button type="button" onclick="closeModal('modal-log-detail')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium cursor-pointer">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Cloud Sync Settings (Google Sheets / Apps Script) -->
+  <div id="modal-cloud-sync" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 animate-modal max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">เชื่อมต่อฐานข้อมูล Google Sheets</h3>
+          <p class="text-xs text-slate-500">ซิงค์ข้อมูลทุกโปรเจกต์ผ่าน Google Apps Script Web App</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-cloud-sync')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="modal-cloud-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="modal-cloud-status" class="font-medium text-slate-700">ยังไม่เชื่อมต่อ</span>
+        </div>
+        <span class="text-slate-500">ซิงค์ล่าสุด: <strong id="modal-cloud-last-sync" class="text-slate-800">-</strong></span>
+      </div>
+
+      <div class="space-y-2.5">
+        <label class="block text-xs font-semibold text-slate-700">Google Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
+        <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-test-save-gas" type="button" onclick="handleTestAndSaveGasUrl()" class="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">ทดสอบการเชื่อมต่อและบันทึก</button>
+          <button type="button" onclick="handleDisconnectGas()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition cursor-pointer">ตัดการเชื่อมต่อ</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+        <div>
+          <div class="text-sm font-semibold text-slate-800">ซิงค์อัตโนมัติเมื่อแก้ไขข้อมูล (Auto-Sync)</div>
+          <div class="text-xs text-slate-500">ส่งข้อมูลขึ้น Google Sheets อัตโนมัติหลังแก้ไข 1.5 วินาที</div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="toggle-auto-sync" onchange="handleToggleAutoSync(this.checked)" class="sr-only peer" checked />
+          <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" onclick="confirmManualPull()" class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs sm:text-sm font-semibold transition cursor-pointer">โหลดจาก Cloud ทับเครื่องนี้</button>
+        <button type="button" onclick="pushToCloud({ silent: false })" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-semibold transition cursor-pointer">ส่งข้อมูลเครื่องนี้ขึ้น Cloud</button>
+      </div>
+
+      <!-- Apps Script Code.gs Box -->
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <button type="button" onclick="toggleGasCodeHelper()" class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
+          <span>วิธีติดตั้ง &amp; คัดลอกโค้ด Google Apps Script (Code.gs)</span>
+          <span id="gas-helper-arrow">▼</span>
+        </button>
+        <div id="gas-code-helper-body" class="hidden p-4 bg-white border-t border-slate-200 space-y-3 text-xs text-slate-600">
+          <ol class="list-decimal pl-4 space-y-1">
+            <li>สร้าง Google Sheets ใหม่ ไปที่เมนู <strong>ส่วนขยาย (Extensions) &gt; Apps Script</strong></li>
+            <li>ลบโค้ดเดิมออกทั้งหมด คัดลอกโค้ดด้านล่างไปวางแล้วกด <strong>บันทึก</strong></li>
+            <li>กด <strong>Deploy &gt; New deployment</strong> เลือกประเภท <strong>Web app</strong></li>
+            <li>Execute as: <strong>Me</strong> | Who has access: <strong>Anyone (ทุกคน)</strong> แล้วนำลิงก์ <code>/exec</code> มาวางด้านบน</li>
+          </ol>
+          <textarea id="gas-code-snippet" rows="8" readonly class="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed focus:outline-none"></textarea>
+          <button type="button" onclick="copyGasCodeSnippet()" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">คัดลอกโค้ด Apps Script (Code.gs)</button>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('modal-cloud-sync')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Settings -->
+  <div id="modal-settings" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 animate-modal space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">ตั้งค่าและจัดการข้อมูลระบบ</h3>
+        <button type="button" onclick="closeModal('modal-settings')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <button type="button" onclick="closeModal('modal-settings'); openCloudSyncModal();" class="w-full p-3.5 rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-50 text-left transition cursor-pointer">
+          <div class="text-sm font-semibold text-slate-900">เชื่อมต่อฐานข้อมูล Google Sheets (Cloud Sync)</div>
+          <div class="text-xs text-slate-500">ตั้งค่า Web App URL, Auto-Sync และคัดลอกโค้ด Apps Script</div>
+        </button>
+        <button type="button" onclick="closeModal('modal-settings'); handleExportAllProjectsJSON();" class="w-full p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition cursor-pointer">
+          <div class="text-sm font-semibold text-slate-900">สำรองข้อมูลทุกโปรเจกต์ (Export JSON)</div>
+          <div class="text-xs text-slate-500">ดาวน์โหลดไฟล์สำรองเก็บไว้ในเครื่อง</div>
+        </button>
+        <button type="button" onclick="confirmResetToSample()" class="w-full p-3.5 rounded-xl border border-rose-200 bg-rose-50/30 hover:bg-rose-50 text-left transition cursor-pointer">
+          <div class="text-sm font-semibold text-rose-700">รีเซ็ตกลับเป็น 2 โปรเจกต์ตัวอย่าง</div>
+          <div class="text-xs text-slate-500">ล้างข้อมูลเดิมและโหลดข้อมูลตัวอย่างเริ่มต้นใหม่</div>
+        </button>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 7: Custom Confirmation Dialog -->
+  <div id="modal-confirm" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 animate-modal">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900 mb-1.5">ยืนยันการทำรายการ</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">ยกเลิก</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (100% SELF-CONTAINED) -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 0. CONFIGURATION (สามารถวางลิงก์ Web App URL ของทีมที่นี่ได้เลย)
+    // =========================================================================
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbya0kI0BGq7qVVCDJim2d3gSTkwA3BB0v_iWb8VJHx6soe5y20fxX_tj9extaqcW6PPfg/exec";
+    const STORAGE_KEY = 'thai_renovation_tracker_v3';
+    const CLOUD_CONFIG_KEY = 'thai_renovation_cloud_cfg_v3';
+
+    const STATUS_META = {
+      done: {
+        label: 'ซ่อมแล้ว',
+        emoji: '✅',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        pillActive: 'bg-emerald-600 text-white border-emerald-600',
+      },
+      in_progress: {
+        label: 'กำลังดำเนินการ',
+        emoji: '🔄',
+        badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+        pillActive: 'bg-amber-500 text-white border-amber-500',
+      },
+      not_started: {
+        label: 'ยังไม่ได้เริ่ม',
+        emoji: '⬜',
+        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        pillActive: 'bg-slate-700 text-white border-slate-700',
+      },
+    };
+
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+
+    // โค้ด Google Apps Script (Code.gs) เก็บแบบ Array ของ String ป้องกัน Syntax Error 100%
+    const GAS_CODE_TEMPLATE = [
+      '/**',
+      ' * Google Apps Script Backend สำหรับระบบตรวจงานและสรุปช่าง',
+      ' * - doGet: รองรับ action=ping และดึงข้อมูล JSON จากชีต _DB_JSON',
+      ' * - doPost: บันทึกข้อมูลแบ่ง chunk ไม่เกิน 40,000 ตัวอักษร/เซลล์ ลงชีต _DB_JSON',
+      ' *           และอัปเดตชีต "สรุปรายการซ่อม" ให้อ่านง่ายอัตโนมัติ',
+      ' */',
+      'var DB_SHEET = "_DB_JSON";',
+      'var SUMMARY_SHEET = "สรุปรายการซ่อม";',
+      'var CHUNK_SIZE = 40000;',
+      '',
+      'function doGet(e) {',
+      '  try {',
+      '    var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "load";',
+      '    if (action === "ping") {',
+      '      return createJsonOutput({ status: "ok", message: "pong" });',
+      '    }',
+      '    var ss = SpreadsheetApp.getActiveSpreadsheet();',
+      '    var sheet = ss.getSheetByName(DB_SHEET);',
+      '    if (!sheet || sheet.getLastRow() < 2) {',
+      '      return createJsonOutput({ status: "empty", updatedAt: null, data: null });',
+      '    }',
+      '    var updatedAt = sheet.getRange(2, 1).getValue();',
+      '    var lastRow = sheet.getLastRow();',
+      '    var values = sheet.getRange(2, 2, lastRow - 1, 1).getValues();',
+      '    var raw = "";',
+      '    for (var i = 0; i < values.length; i++) {',
+      '      raw += (values[i][0] || "");',
+      '    }',
+      '    if (!raw) {',
+      '      return createJsonOutput({ status: "empty", updatedAt: null, data: null });',
+      '    }',
+      '    return createJsonOutput({ status: "ok", updatedAt: updatedAt, data: JSON.parse(raw) });',
+      '  } catch (err) {',
+      '    return createJsonOutput({ status: "error", message: String(err) });',
+      '  }',
+      '}',
+      '',
+      'function doPost(e) {',
+      '  var lock = LockService.getScriptLock();',
+      '  try {',
+      '    lock.waitLock(15000);',
+      '    var payload = JSON.parse(e.postData.contents);',
+      '    if (!payload || payload.action !== "save" || !payload.data) {',
+      '      return createJsonOutput({ status: "error", message: "Invalid payload" });',
+      '    }',
+      '    var ss = SpreadsheetApp.getActiveSpreadsheet();',
+      '    var sheet = ss.getSheetByName(DB_SHEET);',
+      '    if (!sheet) sheet = ss.insertSheet(DB_SHEET);',
+      '    sheet.clearContents();',
+      '    sheet.getRange(1, 1, 1, 2).setValues([["updatedAt", "jsonChunk"]]);',
+      '    var jsonStr = JSON.stringify(payload.data);',
+      '    var updatedAt = payload.updatedAt || new Date().toISOString();',
+      '    var rows = [];',
+      '    for (var i = 0; i < jsonStr.length; i += CHUNK_SIZE) {',
+      '      rows.push([i === 0 ? updatedAt : "", jsonStr.slice(i, i + CHUNK_SIZE)]);',
+      '    }',
+      '    if (rows.length > 0) {',
+      '      sheet.getRange(2, 1, rows.length, 2).setValues(rows);',
+      '    }',
+      '    try { updateSummarySheet(ss, payload.data); } catch (ignore) {}',
+      '    return createJsonOutput({ status: "ok", updatedAt: updatedAt });',
+      '  } catch (err) {',
+      '    return createJsonOutput({ status: "error", message: String(err) });',
+      '  } finally {',
+      '    try { lock.releaseLock(); } catch (ignore) {}',
+      '  }',
+      '}',
+      '',
+      'function updateSummarySheet(ss, appData) {',
+      '  if (!appData || !appData.projects) return;',
+      '  var sh = ss.getSheetByName(SUMMARY_SHEET);',
+      '  if (!sh) sh = ss.insertSheet(SUMMARY_SHEET);',
+      '  sh.clearContents();',
+      '  var statusMap = { done: "ซ่อมแล้ว", in_progress: "กำลังดำเนินการ", not_started: "ยังไม่ได้เริ่ม" };',
+      '  var rows = [["โปรเจกต์", "ช่าง/ผู้รับเหมา", "โซนพื้นที่", "รายการซ่อม/รีโนเวท", "รายละเอียด", "สถานะ", "อัปเดตล่าสุด"]];',
+      '  for (var p = 0; p < appData.projects.length; p++) {',
+      '    var proj = appData.projects[p];',
+      '    var zMap = {};',
+      '    var zones = proj.zones || [];',
+      '    for (var z = 0; z < zones.length; z++) zMap[zones[z].id] = zones[z].name;',
+      '    var items = proj.items || [];',
+      '    for (var k = 0; k < items.length; k++) {',
+      '      var it = items[k];',
+      '      rows.push([',
+      '        proj.name || "",',
+      '        proj.contractor || "",',
+      '        zMap[it.zoneId] || "-",',
+      '        it.title || "",',
+      '        it.detail || "",',
+      '        statusMap[it.status] || it.status,',
+      '        it.lastUpdated || ""',
+      '      ]);',
+      '    }',
+      '  }',
+      '  sh.getRange(1, 1, rows.length, 7).setValues(rows);',
+      '  sh.getRange(1, 1, 1, 7).setFontWeight("bold").setBackground("#e2e8f0");',
+      '}',
+      '',
+      'function createJsonOutput(obj) {',
+      '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+      '}'
+    ].join('\n');
+
+    // =========================================================================
+    // 1. INITIAL SAMPLE DATA (2 PROJECTS)
+    // =========================================================================
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getOffsetDateISO(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createInitialData() {
+      const d7 = getOffsetDateISO(7);
+      const d2 = getOffsetDateISO(2);
+      const d1 = getOffsetDateISO(1);
+
+      const proj1 = {
+        id: 'proj_sukhumvit77',
+        name: 'รีโนเวททาวน์โฮม สุขุมวิท 77',
+        contractor: 'ทีมช่างสมชาย การช่าง',
+        location: 'ซอยอ่อนนุช 17 เขตสวนหลวง กรุงเทพฯ',
+        startDate: d7,
+        note: 'รีโนเวทชั้น 1-2 และงานระบบน้ำไฟ กำหนดส่งมอบภายใน 30 วัน',
+        zones: [
+          { id: 'z_s1', name: 'ห้องนั่งเล่น' },
+          { id: 'z_s2', name: 'ห้องครัว' },
+          { id: 'z_s3', name: 'ห้องน้ำชั้น 1' },
+          { id: 'z_s4', name: 'งานภายนอก' },
+        ],
+        items: [
+          { id: 'i_s1', zoneId: 'z_s1', title: 'ทาสีผนังภายในใหม่ทั้งหมด (สีขาวควันบุหรี่)', detail: 'รองพื้นปูนเก่า 1 เที่ยว ทับหน้า 2 เที่ยว', status: 'done', lastUpdated: d1 },
+          { id: 'i_s2', zoneId: 'z_s1', title: 'เปลี่ยนไฟดาวน์ไลท์ LED 6 จุด', detail: 'แสง Warm White 9W พร้อมเปลี่ยนหน้ากากสวิตช์', status: 'done', lastUpdated: d1 },
+          { id: 'i_s3', zoneId: 'z_s1', title: 'เก็บงานยาแนวกระเบื้องพื้นและขัดเงา', detail: 'เน้นบริเวณหน้าประตูทางเข้า', status: 'in_progress', lastUpdated: d1 },
+          { id: 'i_s4', zoneId: 'z_s2', title: 'ก่อเคาน์เตอร์ปูนพร้อมปูกระเบื้องท็อป', detail: 'แกรนิตโต้สีเทาเข้ม ยาว 2.4 เมตร', status: 'done', lastUpdated: d1 },
+          { id: 'i_s5', zoneId: 'z_s2', title: 'ติดตั้งซิงค์ล้างจาน 2 หลุมและเดินท่อน้ำทิ้ง', detail: 'ทดสอบการรั่วซึมใต้ซิงค์', status: 'in_progress', lastUpdated: d1 },
+          { id: 'i_s6', zoneId: 'z_s3', title: 'เปลี่ยนชักโครกใหม่และสายฉีดชำระ', detail: 'ยาแนวซิลิโคนฐานชักโครกกันซึม', status: 'done', lastUpdated: d1 },
+          { id: 'i_s7', zoneId: 'z_s4', title: 'ซ่อมรอยร้าวผนังรั้วและทาสีรั้วหน้าบ้าน', detail: 'โป๊วอะคริลิค ทาสีเทาอ่อน 2 เที่ยว', status: 'not_started', lastUpdated: d7 },
+        ],
+        logs: [
+          {
+            id: 'log_s1',
+            date: d1,
+            title: 'ตรวจงานรอบที่ 1 - งานสี ห้องครัว และห้องน้ำ',
+            inspector: 'คุณกานต์ (เจ้าของบ้าน)',
+            note: 'ช่างเข้าหน้างาน 4 คน งานคืบหน้าตามแผน',
+            entries: [
+              { itemId: 'i_s1', zoneName: 'ห้องนั่งเล่น', itemTitle: 'ทาสีผนังภายในใหม่ทั้งหมด (สีขาวควันบุหรี่)', status: 'done', remark: 'ทาสีครบ 2 เที่ยว เรียบร้อย' },
+              { itemId: 'i_s3', zoneName: 'ห้องนั่งเล่น', itemTitle: 'เก็บงานยาแนวกระเบื้องพื้นและขัดเงา', status: 'in_progress', remark: 'ลงยาแนวแล้ว 70% เหลือมุมบัว' },
+              { itemId: 'i_s4', zoneName: 'ห้องครัว', itemTitle: 'ก่อเคาน์เตอร์ปูนพร้อมปูกระเบื้องท็อป', status: 'done', remark: 'ปูกระเบื้องเก็บขอบเรียบร้อย' },
+              { itemId: 'i_s5', zoneName: 'ห้องครัว', itemTitle: 'ติดตั้งซิงค์ล้างจาน 2 หลุมและเดินท่อน้ำทิ้ง', status: 'in_progress', remark: 'วางซิงค์แล้ว รอต่อท่อน้ำทิ้ง' },
+              { itemId: 'i_s6', zoneName: 'ห้องน้ำชั้น 1', itemTitle: 'เปลี่ยนชักโครกใหม่และสายฉีดชำระ', status: 'done', remark: 'ทดสอบกดน้ำปกติ ไม่มีน้ำซึม' },
+            ],
+          },
+        ],
+      };
+
+      const proj2 = {
+        id: 'proj_pattanakarn',
+        name: 'รีโนเวทบ้านเดี่ยว พัฒนาการ',
+        contractor: 'บจก. เอสเค ฟิกซ์ เซอร์วิส',
+        location: 'ซอยพัฒนาการ 38 เขตสวนหลวง กรุงเทพฯ',
+        startDate: d7,
+        note: 'ซ่อมแซมพื้นไม้ลามิเนต ทาสีห้องนอน และล้างระบบแอร์ทั้งหลัง',
+        zones: [
+          { id: 'z_p1', name: 'ห้องนอนใหญ่' },
+          { id: 'z_p2', name: 'ห้องน้ำชั้น 2' },
+          { id: 'z_p3', name: 'โรงจอดรถและระเบียง' },
+        ],
+        items: [
+          { id: 'i_p1', zoneId: 'z_p1', title: 'ซ่อมพื้นลามิเนตบวมบริเวณหน้าห้องน้ำ', detail: 'เปลี่ยนแผ่นใหม่ 8 แผ่น พร้อมคิ้วจบพื้น', status: 'done', lastUpdated: d2 },
+          { id: 'i_p2', zoneId: 'z_p1', title: 'เก็บสีผนังรอยเจาะแขวนทีวี', detail: 'โป๊วเก็บรอยและทาสีเบอร์เดิม', status: 'in_progress', lastUpdated: d2 },
+          { id: 'i_p3', zoneId: 'z_p2', title: 'เปลี่ยนก๊อกผสมอ่างล้างหน้าและสะดืออ่าง', detail: 'แก้ปัญหาน้ำหยดใต้เคาน์เตอร์', status: 'done', lastUpdated: d2 },
+          { id: 'i_p4', zoneId: 'z_p2', title: 'ยาแนวซิลิโคนฉากกั้นอาบน้ำกระจกใหม่', detail: 'ลอกซิลิโคนเก่าที่เป็นราออกทั้งหมด', status: 'not_started', lastUpdated: d7 },
+          { id: 'i_p5', zoneId: 'z_p3', title: 'ล้างแอร์ 3 เครื่องและเช็คน้ำยาแอร์', detail: 'ตรวจเช็คท่อน้ำทิ้งไม่ให้อุดตัน', status: 'done', lastUpdated: d2 },
+        ],
+        logs: [
+          {
+            id: 'log_p1',
+            date: d2,
+            title: 'ตรวจงานรอบที่ 1 - งานพื้นลามิเนต ก๊อกน้ำ และแอร์',
+            inspector: 'คุณแพร (ผู้ดูแลโครงการ)',
+            note: 'ช่างเข้าตรงเวลา ตรวจเช็คหน้างานเรียบร้อยดี',
+            entries: [
+              { itemId: 'i_p1', zoneName: 'ห้องนอนใหญ่', itemTitle: 'ซ่อมพื้นลามิเนตบวมบริเวณหน้าห้องน้ำ', status: 'done', remark: 'เปลี่ยนแผ่นใหม่เรียบสนิท' },
+              { itemId: 'i_p2', zoneName: 'ห้องนอนใหญ่', itemTitle: 'เก็บสีผนังรอยเจาะแขวนทีวี', status: 'in_progress', remark: 'โป๊วขัดเรียบแล้ว รอทาสีทับ' },
+              { itemId: 'i_p3', zoneName: 'ห้องน้ำชั้น 2', itemTitle: 'เปลี่ยนก๊อกผสมอ่างล้างหน้าและสะดืออ่าง', status: 'done', remark: 'ไม่มีน้ำรั่วซึม' },
+              { itemId: 'i_p5', zoneName: 'โรงจอดรถและระเบียง', itemTitle: 'ล้างแอร์ 3 เครื่องและเช็คน้ำยาแอร์', status: 'done', remark: 'ลมแรง เย็นปกติทุกเครื่อง' },
+            ],
+          },
+        ],
+      };
+
+      return {
+        activeProjectId: proj1.id,
+        projects: [proj1, proj2],
+      };
+    }
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    let appState = null;
+    let currentView = 'project'; // 'projects' | 'project'
+    let activeTab = 'dashboard'; // 'dashboard' | 'survey' | 'inspect' | 'export'
+    let inspectDraft = {};
+    let expandedLogIds = new Set();
+
+    let cloudConfig = { url: '', autoSync: true, lastSyncAt: null };
+    let cloudSyncState = 'disconnected'; // 'disconnected' | 'syncing' | 'synced' | 'error' | 'offline'
+    let cloudSyncErrorMsg = '';
+    let autoSyncTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects)) {
+            appState = parsed;
+            if (appState.projects.length > 0 && !appState.projects.some((p) => p.id === appState.activeProjectId)) {
+              appState.activeProjectId = appState.projects[0].id;
+            }
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('loadState error:', err);
+      }
+      appState = createInitialData();
+      saveState(true);
+    }
+
+    function saveState(skipCloudSync = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('saveState error:', err);
+        showToast('ไม่สามารถบันทึกข้อมูลลงเครื่องได้', 'error');
+      }
+      if (!skipCloudSync) {
+        scheduleAutoSync();
+      }
+    }
+
+    function getActiveProject() {
+      if (!appState || !Array.isArray(appState.projects) || appState.projects.length === 0) return null;
+      let proj = appState.projects.find((p) => p.id === appState.activeProjectId);
+      if (!proj) {
+        proj = appState.projects[0];
+        appState.activeProjectId = proj.id;
+      }
+      return proj;
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatThaiDate(isoStr, fullMonth = false) {
+      if (!isoStr) return '-';
+      const parts = String(isoStr).split('-');
+      if (parts.length !== 3) return isoStr;
+      const year = parseInt(parts[0], 10) + 543;
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const monthName = fullMonth ? THAI_MONTHS_FULL[monthIdx] : THAI_MONTHS_SHORT[monthIdx];
+      return `${day} ${monthName || ''} ${year}`;
+    }
+
+    function formatTimeHHMM(isoStr) {
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '-';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getZoneName(project, zoneId) {
+      if (!project || !Array.isArray(project.zones)) return 'ไม่ระบุโซน';
+      const z = project.zones.find((x) => x.id === zoneId);
+      return z ? z.name : 'ไม่ระบุโซน';
+    }
+
+    function getStats(itemsList = []) {
+      const total = itemsList.length;
+      const done = itemsList.filter((i) => i.status === 'done').length;
+      const inProgress = itemsList.filter((i) => i.status === 'in_progress').length;
+      const notStarted = itemsList.filter((i) => i.status === 'not_started').length;
+      const donePct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const progressPct = total > 0 ? Math.round((inProgress / total) * 100) : 0;
+      return { total, done, inProgress, notStarted, donePct, progressPct };
+    }
+
+    function getLatestLog(project) {
+      if (!project || !Array.isArray(project.logs) || project.logs.length === 0) return null;
+      return [...project.logs].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    }
+
+    function renderStatusBadge(status) {
+      const m = STATUS_META[status] || STATUS_META.not_started;
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${m.badgeClass}">${m.emoji} ${m.label}</span>`;
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+      document.body.removeChild(temp);
+      if (copied) {
+        showToast(successMsg);
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg))
+          .catch(() => showToast('กรุณากด Ctrl+C เพื่อคัดลอกด้วยตนเอง', 'info'));
+      } else {
+        showToast('กรุณากด Ctrl+C เพื่อคัดลอกด้วยตนเอง', 'info');
+      }
+    }
+
+    // =========================================================================
+    // 4. TOAST & MODALS
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500/40',
+        error: 'bg-rose-600 text-white border-rose-400/40',
+        info: 'bg-blue-600 text-white border-blue-400/40',
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-modal ${colors[type] || colors.success}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    let pendingConfirmCallback = null;
+    function showConfirmModal({ title, message, confirmText = 'ยืนยัน', isDanger = true, onConfirm }) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.textContent = confirmText;
+      okBtn.className = isDanger
+        ? 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer'
+        : 'px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer';
+      pendingConfirmCallback = onConfirm;
+      okBtn.onclick = () => {
+        closeModal('modal-confirm');
+        if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+      };
+      openModal('modal-confirm');
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & HEADER SWITCHER
+    // =========================================================================
+    function renderHeaderSwitcher() {
+      const sel = document.getElementById('header-project-switcher');
+      const activeProj = getActiveProject();
+
+      if (appState.projects.length === 0) {
+        sel.innerHTML = `<option value="">-- ยังไม่มีโปรเจกต์ --</option>`;
+      } else {
+        sel.innerHTML = appState.projects.map((p) => {
+          const st = getStats(p.items || []);
+          return `<option value="${p.id}" ${activeProj && p.id === activeProj.id ? 'selected' : ''}>${escapeHtml(p.name)} (${st.donePct}%)</option>`;
+        }).join('');
+      }
+
+      const badge = document.getElementById('desktop-nav-project-badge');
+      if (badge) badge.textContent = activeProj ? `กำลังดู: ${activeProj.name}` : '';
+
+      const allBtn = document.getElementById('btn-all-projects');
+      if (currentView === 'projects') {
+        allBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-slate-900 text-xs sm:text-sm font-semibold shrink-0 transition cursor-pointer';
+      } else {
+        allBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold shrink-0 transition cursor-pointer';
+      }
+    }
+
+    function handleProjectSwitch(projectId) {
+      if (!projectId) return;
+      openProjectWorkspace(projectId, activeTab);
+    }
+
+    function openAllProjectsView() {
+      currentView = 'projects';
+      document.getElementById('view-projects').classList.remove('hidden');
+      document.getElementById('view-project-workspace').classList.add('hidden');
+      document.getElementById('desktop-project-nav').classList.add('md:hidden');
+      document.getElementById('desktop-project-nav').classList.remove('md:block');
+      document.getElementById('mobile-project-nav').classList.add('hidden');
+
+      renderHeaderSwitcher();
+      renderAllProjectsOverview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openProjectWorkspace(projectId, tabName = 'dashboard') {
+      if (projectId && appState.projects.some((p) => p.id === projectId)) {
+        if (appState.activeProjectId !== projectId) {
+          appState.activeProjectId = projectId;
+          inspectDraft = {};
+          expandedLogIds.clear();
+          document.getElementById('inspect-date').value = getTodayISO();
+          document.getElementById('inspect-title').value = '';
+          document.getElementById('inspect-note').value = '';
+          document.getElementById('filter-survey-zone').value = 'all';
+          document.getElementById('filter-survey-status').value = 'all';
+          document.getElementById('filter-survey-search').value = '';
+          saveState();
+        }
+      }
+
+      const proj = getActiveProject();
+      if (!proj) {
+        openAllProjectsView();
+        return;
+      }
+
+      const latest = getLatestLog(proj);
+      if (latest && expandedLogIds.size === 0) expandedLogIds.add(latest.id);
+
+      currentView = 'project';
+      document.getElementById('view-projects').classList.add('hidden');
+      document.getElementById('view-project-workspace').classList.remove('hidden');
+      document.getElementById('desktop-project-nav').classList.remove('md:hidden');
+      document.getElementById('desktop-project-nav').classList.add('md:block');
+      document.getElementById('mobile-project-nav').classList.remove('hidden');
+
+      renderHeaderSwitcher();
+      switchTab(tabName);
+    }
+
+    function switchTab(tabName) {
+      if (currentView !== 'project') {
+        openProjectWorkspace(appState.activeProjectId, tabName);
+        return;
+      }
+
+      activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+
+      document.querySelectorAll('.nav-tab-desktop').forEach((btn) => {
+        const isActive = btn.dataset.tabBtn === tabName;
+        btn.className = isActive
+          ? 'nav-tab-desktop flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-amber-400 text-white transition cursor-pointer'
+          : 'nav-tab-desktop flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white hover:border-slate-500 transition cursor-pointer';
+      });
+
+      document.querySelectorAll('.nav-tab-mobile').forEach((btn) => {
+        const isActive = btn.dataset.tabMobile === tabName;
+        btn.className = isActive
+          ? 'nav-tab-mobile flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-semibold text-slate-900 bg-slate-100 transition cursor-pointer'
+          : 'nav-tab-mobile flex flex-col items-center justify-center py-2.5 px-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer';
+      });
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'survey') renderSurveyTab();
+      if (tabName === 'inspect') renderInspectTab();
+      if (tabName === 'export') renderExportTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      renderHeaderSwitcher();
+      if (currentView === 'projects' || appState.projects.length === 0) {
+        if (appState.projects.length === 0) openAllProjectsView();
+        else renderAllProjectsOverview();
+      } else {
+        renderDashboard();
+        renderSurveyTab();
+        renderInspectTab();
+        renderExportTab();
+      }
+    }
+
+    // =========================================================================
+    // 6. ALL PROJECTS OVERVIEW & PROJECT CRUD
+    // =========================================================================
+    function renderAllProjectsOverview() {
+      const projects = appState.projects;
+      const allItems = projects.flatMap((p) => p.items || []);
+      const globalStats = getStats(allItems);
+
+      document.getElementById('all-proj-count').textContent = projects.length;
+      document.getElementById('all-proj-items').textContent = globalStats.total;
+      document.getElementById('all-proj-done').textContent = globalStats.done;
+      document.getElementById('all-proj-progress').textContent = globalStats.inProgress;
+
+      const grid = document.getElementById('projects-grid');
+      if (projects.length === 0) {
+        grid.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+            <h3 class="text-base font-semibold text-slate-800">ยังไม่มีโปรเจกต์ในระบบ</h3>
+            <p class="text-sm text-slate-500">กดปุ่มด้านล่างเพื่อสร้างโปรเจกต์แรกของคุณ</p>
+            <button type="button" onclick="openCreateProjectModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">+ สร้างโปรเจกต์ใหม่</button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = projects.map((p) => {
+        const st = getStats(p.items || []);
+        const latest = getLatestLog(p);
+        const isCurrent = p.id === appState.activeProjectId;
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border ${isCurrent ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-200'} p-5 flex flex-col justify-between gap-4 hover:shadow-md transition">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    ${isCurrent ? '<span class="text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">กำลังเลือกอยู่</span>' : ''}
+                    <span class="text-[11px] text-slate-500">${(p.zones || []).length} โซน • ${(p.logs || []).length} รอบตรวจ</span>
+                  </div>
+                  <h3 onclick="openProjectWorkspace('${p.id}', 'dashboard')" class="text-lg font-bold text-slate-900 hover:text-blue-700 cursor-pointer leading-snug">${escapeHtml(p.name)}</h3>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xl font-bold text-emerald-600">${st.donePct}%</div>
+                  <div class="text-[11px] text-slate-500">${st.done}/${st.total} เสร็จ</div>
+                </div>
+              </div>
+
+              <div class="space-y-1 text-xs text-slate-600">
+                <div class="truncate">👷 ช่าง/ผู้รับเหมา: <strong class="text-slate-800 font-medium">${escapeHtml(p.contractor || '-')}</strong></div>
+                <div class="truncate">📍 ${escapeHtml(p.location || 'ไม่ได้ระบุสถานที่')}</div>
+                <div>📅 ตรวจล่าสุด: <strong class="text-slate-700 font-medium">${latest ? formatThaiDate(latest.date, true) : 'ยังไม่เคยตรวจ'}</strong></div>
+              </div>
+
+              <div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+                  <div class="bg-emerald-500 h-full transition-all" style="width:${st.donePct}%"></div>
+                  <div class="bg-amber-400 h-full transition-all" style="width:${st.progressPct}%"></div>
+                </div>
+                <div class="flex flex-wrap gap-3 mt-2 text-[11px] text-slate-500">
+                  <span>✅ ซ่อมแล้ว ${st.done}</span>
+                  <span>🔄 กำลังทำ ${st.inProgress}</span>
+                  <span>⬜ ยังไม่เริ่ม ${st.notStarted}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+              <button type="button" onclick="openProjectWorkspace('${p.id}', 'dashboard')" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">เข้าดูโปรเจกต์</button>
+              <button type="button" onclick="openEditProjectModal('${p.id}')" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">แก้ไข</button>
+              <button type="button" onclick="confirmDeleteProject('${p.id}')" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium transition cursor-pointer">ลบ</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openCreateProjectModal() {
+      document.getElementById('modal-project-heading').textContent = 'สร้างโปรเจกต์ใหม่';
+      document.getElementById('modal-project-submit-btn').textContent = 'สร้างโปรเจกต์';
+      document.getElementById('form-project-id').value = '';
+      document.getElementById('form-project-name').value = '';
+      document.getElementById('form-project-contractor').value = '';
+      document.getElementById('form-project-location').value = '';
+      document.getElementById('form-project-start-date').value = getTodayISO();
+      document.getElementById('form-project-note').value = '';
+      openModal('modal-project');
+    }
+
+    function openEditProjectModal(projectId) {
+      const proj = appState.projects.find((p) => p.id === projectId);
+      if (!proj) return;
+      document.getElementById('modal-project-heading').textContent = 'แก้ไขข้อมูลโปรเจกต์';
+      document.getElementById('modal-project-submit-btn').textContent = 'บันทึกการแก้ไข';
+      document.getElementById('form-project-id').value = proj.id;
+      document.getElementById('form-project-name').value = proj.name || '';
+      document.getElementById('form-project-contractor').value = proj.contractor || '';
+      document.getElementById('form-project-location').value = proj.location || '';
+      document.getElementById('form-project-start-date').value = proj.startDate || '';
+      document.getElementById('form-project-note').value = proj.note || '';
+      openModal('modal-project');
+    }
+
+    function handleSaveProjectModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('form-project-id').value;
+      const name = document.getElementById('form-project-name').value.trim();
+      const contractor = document.getElementById('form-project-contractor').value.trim();
+      const location = document.getElementById('form-project-location').value.trim();
+      const startDate = document.getElementById('form-project-start-date').value;
+      const note = document.getElementById('form-project-note').value.trim();
+      if (!name) return;
+
+      if (id) {
+        const proj = appState.projects.find((p) => p.id === id);
+        if (proj) {
+          proj.name = name;
+          proj.contractor = contractor;
+          proj.location = location;
+          proj.startDate = startDate;
+          proj.note = note;
+          saveState();
+          closeModal('modal-project');
+          renderAll();
+          showToast('บันทึกข้อมูลโปรเจกต์เรียบร้อยแล้ว');
+        }
+      } else {
+        const newProj = {
+          id: generateId('proj'),
+          name,
+          contractor,
+          location,
+          startDate,
+          note,
+          zones: [
+            { id: generateId('z'), name: 'ห้องนั่งเล่น' },
+            { id: generateId('z'), name: 'ห้องครัว' },
+            { id: generateId('z'), name: 'ห้องน้ำ' },
+          ],
+          items: [],
+          logs: [],
+        };
+        appState.projects.unshift(newProj);
+        saveState();
+        closeModal('modal-project');
+        openProjectWorkspace(newProj.id, 'survey');
+        showToast(`สร้างโปรเจกต์ "${name}" เรียบร้อยแล้ว`);
+      }
+    }
+
+    function confirmDeleteProject(projectId) {
+      const proj = appState.projects.find((p) => p.id === projectId);
+      if (!proj) return;
+      showConfirmModal({
+        title: `ลบโปรเจกต์ "${proj.name}"?`,
+        message: `ข้อมูลโซน รายการซ่อม (${(proj.items || []).length} รายการ) และประวัติการตรวจงานทั้งหมดของโปรเจกต์นี้จะถูกลบถาวร`,
+        confirmText: 'ลบโปรเจกต์',
+        isDanger: true,
+        onConfirm: () => {
+          appState.projects = appState.projects.filter((p) => p.id !== projectId);
+          if (appState.activeProjectId === projectId) {
+            appState.activeProjectId = appState.projects.length > 0 ? appState.projects[0].id : null;
+          }
+          saveState();
+          renderAll();
+          showToast(`ลบโปรเจกต์ "${proj.name}" แล้ว`);
+        },
+      });
+    }
+
+    // =========================================================================
+    // 7. TAB 1: DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const proj = getActiveProject();
+      if (!proj) return;
+
+      document.getElementById('dash-project-name').textContent = proj.name || 'ยังไม่ได้ตั้งชื่อโปรเจกต์';
+      document.getElementById('dash-contractor').textContent = proj.contractor || '-';
+
+      const locWrap = document.getElementById('dash-location-wrap');
+      locWrap.classList.toggle('hidden', !proj.location);
+      document.getElementById('dash-location').textContent = proj.location || '';
+
+      const startBadge = document.getElementById('dash-start-date-badge');
+      startBadge.classList.toggle('hidden', !proj.startDate);
+      document.getElementById('dash-start-date').textContent = proj.startDate ? formatThaiDate(proj.startDate, true) : '';
+
+      const noteEl = document.getElementById('dash-project-note');
+      noteEl.classList.toggle('hidden', !proj.note);
+      noteEl.textContent = proj.note ? `📝 หมายเหตุ: ${proj.note}` : '';
+
+      const stats = getStats(proj.items || []);
+      document.getElementById('dash-progress-percent').textContent = `${stats.donePct}%`;
+      document.getElementById('dash-progress-fraction').textContent = `(${stats.done}/${stats.total} รายการ)`;
+      document.getElementById('dash-bar-done').style.width = `${stats.donePct}%`;
+      document.getElementById('dash-bar-progress').style.width = `${stats.progressPct}%`;
+
+      document.getElementById('kpi-total').textContent = stats.total;
+      document.getElementById('kpi-done').textContent = stats.done;
+      document.getElementById('kpi-in-progress').textContent = stats.inProgress;
+      document.getElementById('kpi-not-started').textContent = stats.notStarted;
+
+      const zoneListEl = document.getElementById('dash-zone-list');
+      if (!proj.zones || proj.zones.length === 0) {
+        zoneListEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">ยังไม่มีโซนพื้นที่ กดแท็บ "สำรวจงาน" เพื่อเพิ่มโซน</div>`;
+      } else {
+        zoneListEl.innerHTML = proj.zones.map((z) => {
+          const zItems = proj.items.filter((i) => i.zoneId === z.id);
+          const zStats = getStats(zItems);
+          return `
+            <div onclick="jumpToZoneSurvey('${z.id}')" class="p-3.5 rounded-xl border border-slate-100 bg-slate-50 hover:bg-slate-100 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="font-semibold text-sm text-slate-800">${escapeHtml(z.name)}</span>
+                <span class="text-xs font-semibold text-emerald-700">${zStats.donePct}% <span class="text-slate-500 font-normal">(${zStats.done}/${zStats.total})</span></span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex">
+                <div class="bg-emerald-500 h-full" style="width:${zStats.donePct}%"></div>
+                <div class="bg-amber-400 h-full" style="width:${zStats.progressPct}%"></div>
+              </div>
+              <div class="flex flex-wrap gap-3 mt-2 text-[11px] text-slate-500">
+                <span>✅ ซ่อมแล้ว ${zStats.done}</span>
+                <span>🔄 กำลังทำ ${zStats.inProgress}</span>
+                <span>⬜ ยังไม่เริ่ม ${zStats.notStarted}</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      const latestEl = document.getElementById('dash-latest-inspection');
+      const latest = getLatestLog(proj);
+      if (!latest) {
+        latestEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2">
+            <p class="text-sm text-slate-500">ยังไม่มีประวัติการเข้าตรวจงาน</p>
+            <button type="button" onclick="switchTab('inspect')" class="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">+ บันทึกการเข้าตรวจครั้งแรก</button>
+          </div>`;
+      } else {
+        const doneC = latest.entries.filter((e) => e.status === 'done').length;
+        const progC = latest.entries.filter((e) => e.status === 'in_progress').length;
+        latestEl.innerHTML = `
+          <div onclick="openLogDetailModal('${latest.id}')" class="p-4 rounded-xl bg-slate-50 hover:bg-blue-50/40 border border-slate-200 hover:border-blue-300 space-y-2 transition cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">📅 ${formatThaiDate(latest.date, true)}</span>
+              <span class="text-xs text-slate-500">ตรวจ ${latest.entries.length} รายการ</span>
+            </div>
+            <div class="text-sm font-semibold text-slate-900">${escapeHtml(latest.title)}</div>
+            ${latest.inspector ? `<div class="text-xs text-slate-500">ผู้ตรวจ: ${escapeHtml(latest.inspector)}</div>` : ''}
+            ${latest.note ? `<p class="text-xs text-slate-600">"${escapeHtml(latest.note)}"</p>` : ''}
+            <div class="flex flex-wrap gap-2 pt-1 text-xs">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">✅ ซ่อมแล้ว ${doneC}</span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">🔄 กำลังทำ ${progC}</span>
+            </div>
+            <div class="text-xs font-medium text-blue-600 pt-1">คลิกเพื่อดูรายละเอียดรอบตรวจนี้ →</div>
+          </div>`;
+      }
+    }
+
+    function openLogDetailModal(logId) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const log = proj.logs.find((l) => l.id === logId);
+      if (!log) return;
+
+      document.getElementById('modal-log-date').textContent = `📅 ${formatThaiDate(log.date, true)}`;
+      document.getElementById('modal-log-title').textContent = log.title;
+      const metaParts = [];
+      if (log.inspector) metaParts.push(`ผู้ตรวจ: ${log.inspector}`);
+      if (log.note) metaParts.push(`หมายเหตุ: ${log.note}`);
+      document.getElementById('modal-log-meta').textContent = metaParts.join(' • ');
+
+      document.getElementById('modal-log-entries').innerHTML = log.entries.map((entry) => `
+        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(entry.zoneName)}</span>
+              <span class="text-sm font-medium text-slate-900">${escapeHtml(entry.itemTitle)}</span>
+            </div>
+            ${entry.remark ? `<p class="text-xs text-slate-500 pl-1">💬 ${escapeHtml(entry.remark)}</p>` : ''}
+          </div>
+          <div class="shrink-0">${renderStatusBadge(entry.status)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('modal-log-line-btn').onclick = () => {
+        closeModal('modal-log-detail');
+        jumpToLineForLog(log.id);
+      };
+      openModal('modal-log-detail');
+    }
+
+    function jumpToZoneSurvey(zoneId) {
+      switchTab('survey');
+      document.getElementById('filter-survey-zone').value = zoneId;
+      renderSurveyList();
+    }
+
+    // =========================================================================
+    // 8. TAB 2: SURVEY / MASTER LIST
+    // =========================================================================
+    function renderSurveyTab() {
+      const proj = getActiveProject();
+      if (!proj) return;
+
+      document.getElementById('zone-count').textContent = proj.zones.length;
+      const chipsEl = document.getElementById('zone-chips-list');
+      if (proj.zones.length === 0) {
+        chipsEl.innerHTML = `<span class="text-xs text-slate-400">ยังไม่มีโซน กรุณาเพิ่มโซนด้านบนก่อน</span>`;
+      } else {
+        chipsEl.innerHTML = proj.zones.map((z) => {
+          const count = proj.items.filter((i) => i.zoneId === z.id).length;
+          return `
+            <div class="inline-flex items-center gap-1 pl-3 pr-1.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-800">
+              <span>${escapeHtml(z.name)}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white text-slate-500 ml-0.5">${count}</span>
+              <button type="button" onclick="openEditZoneModal('${z.id}')" class="px-1.5 py-0.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 cursor-pointer" title="แก้ไขชื่อโซน">✎</button>
+              <button type="button" onclick="confirmDeleteZone('${z.id}')" class="px-1.5 py-0.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="ลบโซน">✕</button>
+            </div>`;
+        }).join('');
+      }
+
+      const addZoneSel = document.getElementById('input-item-zone');
+      const filterZoneSel = document.getElementById('filter-survey-zone');
+      const prevAdd = addZoneSel.value;
+      const prevFilter = filterZoneSel.value;
+
+      addZoneSel.innerHTML = proj.zones.length === 0
+        ? `<option value="">-- กรุณาเพิ่มโซนก่อน --</option>`
+        : proj.zones.map((z) => `<option value="${z.id}">${escapeHtml(z.name)}</option>`).join('');
+      if (proj.zones.some((z) => z.id === prevAdd)) addZoneSel.value = prevAdd;
+
+      filterZoneSel.innerHTML = `<option value="all">ทุกโซนพื้นที่</option>` +
+        proj.zones.map((z) => `<option value="${z.id}">${escapeHtml(z.name)}</option>`).join('');
+      if (prevFilter === 'all' || proj.zones.some((z) => z.id === prevFilter)) filterZoneSel.value = prevFilter;
+
+      renderSurveyList();
+    }
+
+    function renderSurveyList() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const zoneFilter = document.getElementById('filter-survey-zone').value;
+      const statusFilter = document.getElementById('filter-survey-status').value;
+      const keyword = (document.getElementById('filter-survey-search').value || '').trim().toLowerCase();
+      const container = document.getElementById('survey-grouped-list');
+      const targetZones = zoneFilter === 'all' ? proj.zones : proj.zones.filter((z) => z.id === zoneFilter);
+
+      if (targetZones.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 text-sm">ยังไม่มีโซนพื้นที่ กรุณาเพิ่มโซนด้านบนก่อน</div>`;
+        return;
+      }
+
+      let renderedAny = false;
+      const html = targetZones.map((z) => {
+        const zItems = proj.items.filter((item) => {
+          if (item.zoneId !== z.id) return false;
+          if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+          if (keyword && !`${item.title} ${item.detail || ''}`.toLowerCase().includes(keyword)) return false;
+          return true;
+        });
+        if (zItems.length === 0 && (statusFilter !== 'all' || keyword)) return '';
+        renderedAny = true;
+
+        const zStats = getStats(proj.items.filter((i) => i.zoneId === z.id));
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-800"></span>
+                <h4 class="font-semibold text-slate-900 text-sm sm:text-base">${escapeHtml(z.name)}</h4>
+                <span class="text-xs text-slate-500">(${zItems.length} รายการ)</span>
+              </div>
+              <span class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">เสร็จแล้ว ${zStats.donePct}%</span>
+            </div>
+            ${zItems.length === 0
+              ? `<div class="p-6 text-center text-xs text-slate-400">ยังไม่มีรายการซ่อมในโซนนี้</div>`
+              : `<div class="divide-y divide-slate-100">${zItems.map((item, idx) => `
+                  <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                    <div class="space-y-1 min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-400">#${idx + 1}</span>
+                        <span class="font-medium text-slate-900 text-sm">${escapeHtml(item.title)}</span>
+                        ${renderStatusBadge(item.status)}
+                      </div>
+                      ${item.detail ? `<p class="text-xs text-slate-500 pl-6">${escapeHtml(item.detail)}</p>` : ''}
+                      ${item.lastUpdated ? `<p class="text-[11px] text-slate-400 pl-6">อัปเดตล่าสุด: ${formatThaiDate(item.lastUpdated)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 pl-6 sm:pl-0 shrink-0">
+                      <button type="button" onclick="openEditItemModal('${item.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer">แก้ไข</button>
+                      <button type="button" onclick="confirmDeleteItem('${item.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium cursor-pointer">ลบ</button>
+                    </div>
+                  </div>`).join('')}</div>`}
+          </div>`;
+      }).join('');
+
+      container.innerHTML = renderedAny
+        ? html
+        : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</div>`;
+    }
+
+    function handleAddZone(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      if (!proj) return;
+      const input = document.getElementById('input-zone-name');
+      const name = input.value.trim();
+      if (!name) return;
+      if (proj.zones.some((z) => z.name.toLowerCase() === name.toLowerCase())) {
+        showToast('มีชื่อโซนนี้อยู่แล้วในโปรเจกต์นี้', 'error');
+        return;
+      }
+      proj.zones.push({ id: generateId('z'), name });
+      saveState();
+      input.value = '';
+      renderSurveyTab();
+      showToast(`เพิ่มโซน "${name}" เรียบร้อยแล้ว`);
+    }
+
+    function openEditZoneModal(zoneId) {
+      const proj = getActiveProject();
+      const zone = proj && proj.zones.find((z) => z.id === zoneId);
+      if (!zone) return;
+      document.getElementById('edit-zone-id').value = zone.id;
+      document.getElementById('edit-zone-name').value = zone.name;
+      openModal('modal-edit-zone');
+    }
+
+    function handleSaveEditZone(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      if (!proj) return;
+      const zoneId = document.getElementById('edit-zone-id').value;
+      const newName = document.getElementById('edit-zone-name').value.trim();
+      if (!newName) return;
+      const zone = proj.zones.find((z) => z.id === zoneId);
+      if (zone) {
+        zone.name = newName;
+        saveState();
+        closeModal('modal-edit-zone');
+        renderAll();
+        showToast(`เปลี่ยนชื่อโซนเป็น "${newName}" แล้ว`);
+      }
+    }
+
+    function confirmDeleteZone(zoneId) {
+      const proj = getActiveProject();
+      const zone = proj && proj.zones.find((z) => z.id === zoneId);
+      if (!zone) return;
+      const count = proj.items.filter((i) => i.zoneId === zoneId).length;
+      showConfirmModal({
+        title: `ลบโซน "${zone.name}"?`,
+        message: count > 0 ? `โซนนี้มีรายการซ่อมอยู่ ${count} รายการ หากลบโซน รายการทั้งหมดในโซนนี้จะถูกลบไปด้วย` : 'ต้องการลบโซนพื้นที่นี้ใช่หรือไม่?',
+        confirmText: 'ลบโซน',
+        isDanger: true,
+        onConfirm: () => {
+          proj.zones = proj.zones.filter((z) => z.id !== zoneId);
+          proj.items = proj.items.filter((i) => i.zoneId !== zoneId);
+          saveState();
+          renderAll();
+          showToast(`ลบโซน "${zone.name}" แล้ว`);
+        },
+      });
+    }
+
+    function handleAddItem(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      if (!proj) return;
+      const zoneId = document.getElementById('input-item-zone').value;
+      const status = document.getElementById('input-item-status').value;
+      const title = document.getElementById('input-item-title').value.trim();
+      const detail = document.getElementById('input-item-detail').value.trim();
+      if (!zoneId) {
+        showToast('กรุณาเพิ่มและเลือกโซนพื้นที่ก่อน', 'error');
+        return;
+      }
+      if (!title) return;
+
+      proj.items.push({ id: generateId('i'), zoneId, title, detail, status, lastUpdated: getTodayISO() });
+      saveState();
+      document.getElementById('input-item-title').value = '';
+      document.getElementById('input-item-detail').value = '';
+      document.getElementById('input-item-status').value = 'not_started';
+      renderHeaderSwitcher();
+      renderSurveyTab();
+      showToast('เพิ่มรายการซ่อมเรียบร้อยแล้ว');
+    }
+
+    function openEditItemModal(itemId) {
+      const proj = getActiveProject();
+      const item = proj && proj.items.find((i) => i.id === itemId);
+      if (!item) return;
+      const zoneSel = document.getElementById('edit-item-zone');
+      zoneSel.innerHTML = proj.zones.map((z) => `<option value="${z.id}">${escapeHtml(z.name)}</option>`).join('');
+      document.getElementById('edit-item-id').value = item.id;
+      zoneSel.value = item.zoneId;
+      document.getElementById('edit-item-title').value = item.title;
+      document.getElementById('edit-item-detail').value = item.detail || '';
+      document.getElementById('edit-item-status').value = item.status;
+      openModal('modal-edit-item');
+    }
+
+    function handleSaveEditItem(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      const item = proj && proj.items.find((i) => i.id === document.getElementById('edit-item-id').value);
+      if (!item) return;
+      item.zoneId = document.getElementById('edit-item-zone').value;
+      item.title = document.getElementById('edit-item-title').value.trim();
+      item.detail = document.getElementById('edit-item-detail').value.trim();
+      item.status = document.getElementById('edit-item-status').value;
+      item.lastUpdated = getTodayISO();
+      saveState();
+      closeModal('modal-edit-item');
+      renderAll();
+      showToast('อัปเดตรายการเรียบร้อยแล้ว');
+    }
+
+    function confirmDeleteItem(itemId) {
+      const proj = getActiveProject();
+      const item = proj && proj.items.find((i) => i.id === itemId);
+      if (!item) return;
+      showConfirmModal({
+        title: 'ลบรายการซ่อม?',
+        message: `ต้องการลบรายการ "${item.title}" ใช่หรือไม่?`,
+        confirmText: 'ลบรายการ',
+        isDanger: true,
+        onConfirm: () => {
+          proj.items = proj.items.filter((i) => i.id !== itemId);
+          delete inspectDraft[itemId];
+          saveState();
+          renderAll();
+          showToast('ลบรายการเรียบร้อยแล้ว');
+        },
+      });
+    }
+
+    // =========================================================================
+    // 9. TAB 3: INSPECT / DAILY UPDATE
+    // =========================================================================
+    function renderInspectTab() {
+      const proj = getActiveProject();
+      if (!proj) return;
+
+      const dateInput = document.getElementById('inspect-date');
+      if (!dateInput.value) dateInput.value = getTodayISO();
+      const titleInput = document.getElementById('inspect-title');
+      if (!titleInput.value) titleInput.value = `ตรวจงานรอบที่ ${proj.logs.length + 1}`;
+
+      const zoneSel = document.getElementById('inspect-filter-zone');
+      const prev = zoneSel.value;
+      zoneSel.innerHTML = `<option value="all">ทุกโซนพื้นที่</option>` +
+        proj.zones.map((z) => `<option value="${z.id}">${escapeHtml(z.name)}</option>`).join('');
+      if (prev === 'all' || proj.zones.some((z) => z.id === prev)) zoneSel.value = prev;
+
+      proj.items.forEach((item) => {
+        if (!inspectDraft[item.id]) {
+          inspectDraft[item.id] = { checked: false, status: item.status, remark: '' };
+        }
+      });
+
+      renderInspectChecklist();
+      renderInspectionHistory();
+    }
+
+    function updateInspectSelectedCounter() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const count = Object.keys(inspectDraft).filter((id) => inspectDraft[id].checked && proj.items.some((i) => i.id === id)).length;
+      document.getElementById('inspect-selected-count').textContent = `เลือกแล้ว ${count} รายการ`;
+    }
+
+    function renderInspectChecklist() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const onlyUnfinished = document.getElementById('inspect-only-unfinished').checked;
+      const zoneFilter = document.getElementById('inspect-filter-zone').value;
+      const container = document.getElementById('inspect-checklist-container');
+
+      if (proj.items.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">ยังไม่มีรายการสำรวจในโปรเจกต์นี้</div>`;
+        updateInspectSelectedCounter();
+        return;
+      }
+
+      const targetZones = zoneFilter === 'all' ? proj.zones : proj.zones.filter((z) => z.id === zoneFilter);
+      let hasVisible = false;
+
+      const html = targetZones.map((z) => {
+        const zItems = proj.items.filter((item) => item.zoneId === z.id && (!onlyUnfinished || item.status !== 'done'));
+        if (zItems.length === 0) return '';
+        hasVisible = true;
+
+        return `
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-100 px-4 py-2.5 flex items-center justify-between border-b border-slate-200">
+              <span class="text-sm font-semibold text-slate-800">📍 ${escapeHtml(z.name)}</span>
+              <span class="text-xs text-slate-500">${zItems.length} รายการ</span>
+            </div>
+            <div class="divide-y divide-slate-100 bg-white">
+              ${zItems.map((item) => {
+                const draft = inspectDraft[item.id] || { checked: false, status: item.status, remark: '' };
+                return `
+                  <div class="p-3.5 sm:p-4 ${draft.checked ? 'bg-blue-50/40' : 'bg-white'}">
+                    <div class="flex items-start gap-3">
+                      <input type="checkbox" ${draft.checked ? 'checked' : ''} onchange="toggleInspectItem('${item.id}', this.checked)" class="mt-1 w-5 h-5 rounded text-slate-900 cursor-pointer shrink-0" />
+                      <div class="flex-1 min-w-0 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="text-sm font-medium text-slate-900 cursor-pointer" onclick="toggleInspectItem('${item.id}', ${!draft.checked})">${escapeHtml(item.title)}</div>
+                          <span class="text-[11px] text-slate-400">เดิม: ${STATUS_META[item.status]?.label || '-'}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${renderInspectPill(item.id, 'not_started', draft.status, draft.checked)}
+                          ${renderInspectPill(item.id, 'in_progress', draft.status, draft.checked)}
+                          ${renderInspectPill(item.id, 'done', draft.status, draft.checked)}
+                        </div>
+                        <input type="text" value="${escapeHtml(draft.remark)}" oninput="updateInspectRemark('${item.id}', this.value)" placeholder="หมายเหตุหน้างานรอบนี้ (ถ้ามี)..." class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      container.innerHTML = hasVisible
+        ? html
+        : `<div class="p-8 text-center rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 text-emerald-700 text-sm font-medium">🎉 ไม่มีงานค้างในเงื่อนไขที่เลือกแล้ว</div>`;
+      updateInspectSelectedCounter();
+    }
+
+    function renderInspectPill(itemId, statusKey, currentDraftStatus, isChecked) {
+      const m = STATUS_META[statusKey];
+      const cls = (isChecked && currentDraftStatus === statusKey)
+        ? m.pillActive
+        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      return `<button type="button" onclick="setInspectItemStatus('${itemId}', '${statusKey}')" class="px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${cls}">${m.emoji} ${m.label}</button>`;
+    }
+
+    function toggleInspectItem(itemId, checked) {
+      const proj = getActiveProject();
+      const item = proj && proj.items.find((i) => i.id === itemId);
+      if (!item) return;
+      if (!inspectDraft[itemId]) inspectDraft[itemId] = { checked: false, status: item.status, remark: '' };
+      inspectDraft[itemId].checked = checked;
+      renderInspectChecklist();
+    }
+
+    function setInspectItemStatus(itemId, statusKey) {
+      const proj = getActiveProject();
+      const item = proj && proj.items.find((i) => i.id === itemId);
+      if (!item) return;
+      inspectDraft[itemId] = { checked: true, status: statusKey, remark: (inspectDraft[itemId] && inspectDraft[itemId].remark) || '' };
+      renderInspectChecklist();
+    }
+
+    function updateInspectRemark(itemId, val) {
+      const proj = getActiveProject();
+      const item = proj && proj.items.find((i) => i.id === itemId);
+      if (!item) return;
+      if (!inspectDraft[itemId]) inspectDraft[itemId] = { checked: true, status: item.status, remark: val };
+      else {
+        inspectDraft[itemId].remark = val;
+        if (val.trim() && !inspectDraft[itemId].checked) {
+          inspectDraft[itemId].checked = true;
+          updateInspectSelectedCounter();
+        }
+      }
+    }
+
+    function selectUnfinishedInspect() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const zoneFilter = document.getElementById('inspect-filter-zone').value;
+      proj.items.forEach((item) => {
+        if (zoneFilter !== 'all' && item.zoneId !== zoneFilter) return;
+        const shouldCheck = item.status !== 'done';
+        if (!inspectDraft[item.id]) inspectDraft[item.id] = { checked: shouldCheck, status: item.status, remark: '' };
+        else inspectDraft[item.id].checked = shouldCheck;
+      });
+      renderInspectChecklist();
+    }
+
+    function toggleSelectAllInspect(shouldSelect) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const onlyUnfinished = document.getElementById('inspect-only-unfinished').checked;
+      const zoneFilter = document.getElementById('inspect-filter-zone').value;
+      proj.items.forEach((item) => {
+        if (shouldSelect && zoneFilter !== 'all' && item.zoneId !== zoneFilter) return;
+        if (shouldSelect && onlyUnfinished && item.status === 'done') return;
+        if (!inspectDraft[item.id]) inspectDraft[item.id] = { checked: shouldSelect, status: item.status, remark: '' };
+        else inspectDraft[item.id].checked = shouldSelect;
+      });
+      renderInspectChecklist();
+    }
+
+    function handleSaveInspection() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const date = document.getElementById('inspect-date').value;
+      const title = document.getElementById('inspect-title').value.trim();
+      const inspector = document.getElementById('inspect-inspector').value.trim();
+      const note = document.getElementById('inspect-note').value.trim();
+
+      if (!date) return showToast('กรุณาระบุวันที่เข้าตรวจงาน', 'error');
+      if (!title) return showToast('กรุณาระบุหัวข้อรอบตรวจงาน', 'error');
+
+      const entries = [];
+      proj.items.forEach((item) => {
+        const d = inspectDraft[item.id];
+        if (d && d.checked) {
+          item.status = d.status;
+          item.lastUpdated = date;
+          entries.push({
+            itemId: item.id,
+            zoneName: getZoneName(proj, item.zoneId),
+            itemTitle: item.title,
+            status: d.status,
+            remark: (d.remark || '').trim(),
+          });
+        }
+      });
+
+      if (entries.length === 0) return showToast('กรุณาเลือกรายการที่เข้าตรวจอย่างน้อย 1 รายการ', 'error');
+
+      const newLog = { id: generateId('log'), date, title, inspector, note, entries };
+      proj.logs.unshift(newLog);
+      proj.logs.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      saveState();
+
+      inspectDraft = {};
+      document.getElementById('inspect-date').value = getTodayISO();
+      document.getElementById('inspect-title').value = `ตรวจงานรอบที่ ${proj.logs.length + 1}`;
+      document.getElementById('inspect-note').value = '';
+      expandedLogIds.add(newLog.id);
+
+      renderAll();
+      showToast(`บันทึกการตรวจงาน (${entries.length} รายการ) เรียบร้อยแล้ว`);
+    }
+
+    function renderInspectionHistory() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const sortedLogs = [...proj.logs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      document.getElementById('history-count').textContent = sortedLogs.length;
+      const container = document.getElementById('inspection-history-list');
+
+      if (sortedLogs.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-400 text-sm">ยังไม่มีประวัติการเข้าตรวจงาน</div>`;
+        return;
+      }
+
+      container.innerHTML = sortedLogs.map((log) => {
+        const isOpen = expandedLogIds.has(log.id);
+        const doneC = log.entries.filter((e) => e.status === 'done').length;
+        const progC = log.entries.filter((e) => e.status === 'in_progress').length;
+        const waitC = log.entries.filter((e) => e.status === 'not_started').length;
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div onclick="toggleLogExpand('${log.id}')" class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 transition">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-medium">📅 ${formatThaiDate(log.date, true)}</span>
+                  <span class="font-semibold text-slate-900 text-sm sm:text-base">${escapeHtml(log.title)}</span>
+                </div>
+                <div class="text-xs text-slate-500">
+                  ${log.inspector ? `ผู้ตรวจ: ${escapeHtml(log.inspector)}` : ''}
+                  ${log.inspector && log.note ? ' • ' : ''}
+                  ${log.note ? escapeHtml(log.note) : ''}
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <div class="flex items-center gap-1.5 text-xs">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-medium">✅ ${doneC}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-medium">🔄 ${progC}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-medium">⬜ ${waitC}</span>
+                </div>
+                <span class="text-slate-400 text-xs">${isOpen ? '▲' : '▼'}</span>
+              </div>
+            </div>
+            ${isOpen ? `
+              <div class="border-t border-slate-100 bg-slate-50/60 p-4 sm:p-5 space-y-3">
+                <div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                  ${log.entries.map((entry) => `
+                    <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div class="space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(entry.zoneName)}</span>
+                          <span class="text-sm font-medium text-slate-900">${escapeHtml(entry.itemTitle)}</span>
+                        </div>
+                        ${entry.remark ? `<p class="text-xs text-slate-500 pl-1">💬 ${escapeHtml(entry.remark)}</p>` : ''}
+                      </div>
+                      <div class="shrink-0">${renderStatusBadge(entry.status)}</div>
+                    </div>`).join('')}
+                </div>
+                <div class="flex flex-wrap justify-end gap-2">
+                  <button type="button" onclick="jumpToLineForLog('${log.id}')" class="px-3.5 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-semibold cursor-pointer">สรุปรอบนี้ส่ง LINE</button>
+                  <button type="button" onclick="confirmDeleteLog('${log.id}')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium cursor-pointer">ลบบันทึกรอบนี้</button>
+                </div>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function toggleLogExpand(logId) {
+      if (expandedLogIds.has(logId)) expandedLogIds.delete(logId);
+      else expandedLogIds.add(logId);
+      renderInspectionHistory();
+    }
+
+    function confirmDeleteLog(logId) {
+      const proj = getActiveProject();
+      const log = proj && proj.logs.find((l) => l.id === logId);
+      if (!log) return;
+      showConfirmModal({
+        title: 'ลบประวัติการตรวจงาน?',
+        message: `ต้องการลบบันทึก "${log.title}" (${formatThaiDate(log.date)}) ใช่หรือไม่?`,
+        confirmText: 'ลบบันทึก',
+        isDanger: true,
+        onConfirm: () => {
+          proj.logs = proj.logs.filter((l) => l.id !== logId);
+          expandedLogIds.delete(logId);
+          saveState();
+          renderAll();
+          showToast('ลบประวัติการตรวจงานแล้ว');
+        },
+      });
+    }
+
+    function jumpToLineForLog(logId) {
+      switchTab('export');
+      document.getElementById('line-summary-mode').value = 'log';
+      renderExportTab();
+      document.getElementById('line-log-select').value = logId;
+      generateLineSummary();
+    }
+
+    // =========================================================================
+    // 10. TAB 4: LINE SUMMARY & EXPORT (PDF / CSV / JSON)
+    // =========================================================================
+    function renderExportTab() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const sortedLogs = [...proj.logs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const logSel = document.getElementById('line-log-select');
+      const prev = logSel.value;
+      logSel.innerHTML = sortedLogs.length === 0
+        ? `<option value="">-- ยังไม่มีรอบตรวจงาน --</option>`
+        : sortedLogs.map((l) => `<option value="${l.id}">${formatThaiDate(l.date)} - ${escapeHtml(l.title)}</option>`).join('');
+      if (sortedLogs.some((l) => l.id === prev)) logSel.value = prev;
+      generateLineSummary();
+    }
+
+    function generateLineSummary() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const mode = document.getElementById('line-summary-mode').value;
+      document.getElementById('line-log-select-wrap').classList.toggle('hidden', mode !== 'log');
+      const includeDetails = document.getElementById('line-include-details').checked;
+      const textarea = document.getElementById('line-preview-text');
+      const overall = getStats(proj.items);
+      const lines = [];
+
+      if (mode === 'overall') {
+        lines.push('📋 สรุปความคืบหน้างานตรวจช่าง (ภาพรวมทั้งหมด)');
+        lines.push(`🏠 โปรเจกต์: ${proj.name || '-'}`);
+        if (proj.contractor) lines.push(`👷 ช่าง/ผู้รับเหมา: ${proj.contractor}`);
+        if (proj.location) lines.push(`📍 สถานที่: ${proj.location}`);
+        lines.push(`📅 ข้อมูล ณ วันที่: ${formatThaiDate(getTodayISO(), true)}`);
+        lines.push(`📊 ความคืบหน้ารวม: ${overall.donePct}% (${overall.done}/${overall.total} รายการ)`);
+        lines.push(`✅ ซ่อมแล้ว: ${overall.done} | 🔄 กำลังทำ: ${overall.inProgress} | ⬜ ยังไม่เริ่ม: ${overall.notStarted}`);
+        lines.push('────────────────────');
+
+        proj.zones.forEach((z) => {
+          const zItems = proj.items.filter((i) => i.zoneId === z.id);
+          if (zItems.length === 0) return;
+          const zStats = getStats(zItems);
+          lines.push(`🔹 โซน: ${z.name} (${zStats.done}/${zStats.total})`);
+          zItems.forEach((item) => {
+            const m = STATUS_META[item.status] || STATUS_META.not_started;
+            lines.push(`  ${m.emoji} ${item.title} [${m.label}]`);
+            if (includeDetails && item.detail) lines.push(`     ↳ ${item.detail}`);
+          });
+          lines.push('');
+        });
+      } else {
+        const log = proj.logs.find((l) => l.id === document.getElementById('line-log-select').value);
+        if (!log) {
+          textarea.value = 'ยังไม่มีบันทึกการเข้าตรวจงานในโปรเจกต์นี้';
+          return;
+        }
+        const doneC = log.entries.filter((e) => e.status === 'done').length;
+        const progC = log.entries.filter((e) => e.status === 'in_progress').length;
+        const waitC = log.entries.filter((e) => e.status === 'not_started').length;
+
+        lines.push('📋 สรุปการเข้าตรวจอัพเดตงาน');
+        lines.push(`🏠 โปรเจกต์: ${proj.name || '-'}`);
+        if (proj.contractor) lines.push(`👷 ช่าง/ผู้รับเหมา: ${proj.contractor}`);
+        if (proj.location) lines.push(`📍 สถานที่: ${proj.location}`);
+        lines.push(`📅 วันที่ตรวจ: ${formatThaiDate(log.date, true)}`);
+        lines.push(`📌 รอบตรวจ: ${log.title}`);
+        if (log.inspector) lines.push(`👤 ผู้ตรวจ: ${log.inspector}`);
+        if (log.note) lines.push(`📝 หมายเหตุ: ${log.note}`);
+        lines.push(`📊 อัปเดตรอบนี้ ${log.entries.length} รายการ (✅ ${doneC} | 🔄 ${progC} | ⬜ ${waitC})`);
+        lines.push(`📈 ภาพรวมทั้งโปรเจกต์: ${overall.donePct}% (${overall.done}/${overall.total})`);
+        lines.push('────────────────────');
+
+        const grouped = {};
+        log.entries.forEach((entry) => {
+          const zName = entry.zoneName || 'ไม่ระบุโซน';
+          if (!grouped[zName]) grouped[zName] = [];
+          grouped[zName].push(entry);
+        });
+        Object.keys(grouped).forEach((zName) => {
+          lines.push(`🔹 โซน: ${zName}`);
+          grouped[zName].forEach((entry) => {
+            const m = STATUS_META[entry.status] || STATUS_META.not_started;
+            lines.push(`  ${m.emoji} ${entry.itemTitle} [${m.label}]`);
+            if (includeDetails && entry.remark) lines.push(`     💬 ${entry.remark}`);
+          });
+          lines.push('');
+        });
+      }
+
+      textarea.value = lines.join('\n').trim();
+    }
+
+    function copyLineSummary() {
+      const text = document.getElementById('line-preview-text').value;
+      if (!text.trim()) return showToast('ไม่มีข้อความสำหรับคัดลอก', 'error');
+      copyTextToClipboard(text, 'คัดลอกข้อความแล้ว! นำไปวางใน LINE ได้เลย');
+    }
+
+    function handlePrintPDF() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const stats = getStats(proj.items);
+      const sortedLogs = [...proj.logs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const zoneTables = proj.zones.map((z) => {
+        const zItems = proj.items.filter((i) => i.zoneId === z.id);
+        if (zItems.length === 0) return '';
+        const zStats = getStats(zItems);
+        return `
+          <div class="mb-5 page-break-avoid">
+            <div class="flex justify-between bg-slate-100 border border-slate-300 px-3 py-1.5 font-bold text-sm">
+              <span>โซน: ${escapeHtml(z.name)} (${zItems.length} รายการ)</span>
+              <span>เสร็จแล้ว ${zStats.donePct}% (${zStats.done}/${zStats.total})</span>
+            </div>
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-left">
+                  <th class="border border-slate-300 px-2 py-1.5 w-10 text-center">ลำดับ</th>
+                  <th class="border border-slate-300 px-2 py-1.5">รายการซ่อม / รีโนเวท</th>
+                  <th class="border border-slate-300 px-2 py-1.5 w-44">รายละเอียด</th>
+                  <th class="border border-slate-300 px-2 py-1.5 w-28 text-center">สถานะ</th>
+                  <th class="border border-slate-300 px-2 py-1.5 w-24 text-center">อัปเดตล่าสุด</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${zItems.map((item, i) => `
+                  <tr>
+                    <td class="border border-slate-300 px-2 py-1.5 text-center">${i + 1}</td>
+                    <td class="border border-slate-300 px-2 py-1.5 font-medium">${escapeHtml(item.title)}</td>
+                    <td class="border border-slate-300 px-2 py-1.5 text-slate-600">${escapeHtml(item.detail || '-')}</td>
+                    <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${STATUS_META[item.status]?.label || '-'}</td>
+                    <td class="border border-slate-300 px-2 py-1.5 text-center text-slate-600">${formatThaiDate(item.lastUpdated)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }).join('');
+
+      const historyHtml = sortedLogs.length === 0
+        ? `<p class="text-xs text-slate-500">ยังไม่มีประวัติการเข้าตรวจงาน</p>`
+        : sortedLogs.map((log) => `
+            <div class="mb-3 border border-slate-300 p-2.5 page-break-avoid">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>วันที่ ${formatThaiDate(log.date, true)} — ${escapeHtml(log.title)}</span>
+                <span>ตรวจ ${log.entries.length} รายการ</span>
+              </div>
+              ${log.inspector || log.note ? `<div class="text-xs text-slate-600 mb-1">${log.inspector ? `ผู้ตรวจ: ${escapeHtml(log.inspector)}` : ''} ${log.note ? `| หมายเหตุ: ${escapeHtml(log.note)}` : ''}</div>` : ''}
+              <ul class="text-xs space-y-0.5 pl-4 list-disc">
+                ${log.entries.map((e) => `<li>[${escapeHtml(e.zoneName)}] ${escapeHtml(e.itemTitle)} — <strong>${STATUS_META[e.status]?.label || '-'}</strong>${e.remark ? ` (${escapeHtml(e.remark)})` : ''}</li>`).join('')}
+              </ul>
+            </div>`).join('');
+
+      document.getElementById('print-report-area').innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-start">
+          <div>
+            <h1 class="text-xl font-bold">รายงานสรุปการตรวจงานและติดตามความคืบหน้าช่าง</h1>
+            <p class="text-sm font-semibold mt-1">โปรเจกต์: ${escapeHtml(proj.name || '-')}</p>
+            <p class="text-xs text-slate-600">ช่าง/ผู้รับเหมา: ${escapeHtml(proj.contractor || '-')} ${proj.location ? `| สถานที่: ${escapeHtml(proj.location)}` : ''}</p>
+          </div>
+          <div class="text-right text-xs text-slate-600">
+            <div>วันที่พิมพ์รายงาน</div>
+            <div class="font-bold text-slate-900">${formatThaiDate(getTodayISO(), true)}</div>
+          </div>
+        </div>
+        <table class="w-full border-collapse text-center text-xs mb-5">
+          <tr>
+            <td class="border border-slate-300 p-2 bg-slate-50"><div class="text-slate-500">ความคืบหน้ารวม</div><div class="text-lg font-bold text-emerald-700">${stats.donePct}%</div></td>
+            <td class="border border-slate-300 p-2"><div class="text-slate-500">ทั้งหมด</div><div class="text-lg font-bold">${stats.total}</div></td>
+            <td class="border border-slate-300 p-2"><div class="text-slate-500">ซ่อมแล้ว</div><div class="text-lg font-bold text-emerald-700">${stats.done}</div></td>
+            <td class="border border-slate-300 p-2"><div class="text-slate-500">กำลังดำเนินการ</div><div class="text-lg font-bold text-amber-700">${stats.inProgress}</div></td>
+            <td class="border border-slate-300 p-2"><div class="text-slate-500">ยังไม่ได้เริ่ม</div><div class="text-lg font-bold text-rose-700">${stats.notStarted}</div></td>
+          </tr>
+        </table>
+        <h2 class="text-sm font-bold mb-2">1. รายละเอียดรายการงานซ่อม/รีโนเวท แยกตามโซน</h2>
+        ${zoneTables || '<p class="text-xs text-slate-500 mb-4">ไม่มีรายการ</p>'}
+        <h2 class="text-sm font-bold mt-6 mb-2">2. ประวัติการเข้าตรวจงานตามวันที่</h2>
+        ${historyHtml}
+        <div class="grid grid-cols-2 gap-10 mt-10 pt-6 text-xs text-center page-break-avoid">
+          <div>
+            <div class="border-b border-dotted border-slate-500 h-10 mb-2"></div>
+            <div class="font-semibold">ลงชื่อ ผู้ตรวจงาน / เจ้าของโครงการ</div>
+            <div class="text-slate-500 mt-1">วันที่ ........../........../..........</div>
+          </div>
+          <div>
+            <div class="border-b border-dotted border-slate-500 h-10 mb-2"></div>
+            <div class="font-semibold">ลงชื่อ ช่าง / ผู้รับเหมา (${escapeHtml(proj.contractor || '....................')})</div>
+            <div class="text-slate-500 mt-1">วันที่ ........../........../..........</div>
+          </div>
+        </div>`;
+
+      setTimeout(() => window.print(), 100);
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function handleExportCSV() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const headers = ['โปรเจกต์', 'ลำดับ', 'โซนพื้นที่', 'รายการซ่อม/รีโนเวท', 'รายละเอียด', 'สถานะปัจจุบัน', 'วันที่อัปเดตล่าสุด'];
+      const rows = proj.items.map((item, idx) => [
+        proj.name, idx + 1, getZoneName(proj, item.zoneId), item.title, item.detail || '',
+        STATUS_META[item.status]?.label || item.status, item.lastUpdated || '',
+      ]);
+      const csvEscape = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const csvContent = '\uFEFF' + [headers, ...rows].map((r) => r.map(csvEscape).join(',')).join('\r\n');
+      const safeName = (proj.name || 'project').replace(/[\\/:*?"<>|]/g, '_');
+      downloadFile(csvContent, `รายงานตรวจงาน_${safeName}_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('ดาวน์โหลดไฟล์ Excel (CSV) เรียบร้อยแล้ว');
+    }
+
+    function handleExportSingleProjectJSON() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const safeName = (proj.name || 'project').replace(/[\\/:*?"<>|]/g, '_');
+      downloadFile(JSON.stringify({ format: 'single_project_v3', exportedAt: new Date().toISOString(), project: proj }, null, 2), `project_${safeName}_${getTodayISO()}.json`, 'application/json;charset=utf-8;');
+      showToast(`สำรองโปรเจกต์ "${proj.name}" เรียบร้อยแล้ว`);
+    }
+
+    function handleExportAllProjectsJSON() {
+      downloadFile(JSON.stringify({ format: 'all_projects_v3', exportedAt: new Date().toISOString(), activeProjectId: appState.activeProjectId, projects: appState.projects }, null, 2), `backup_ทุกโปรเจกต์_${getTodayISO()}.json`, 'application/json;charset=utf-8;');
+      showToast(`สำรองข้อมูลทั้งหมด (${appState.projects.length} โปรเจกต์) เรียบร้อยแล้ว`);
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.projects)) {
+            showConfirmModal({
+              title: 'นำเข้าข้อมูลทุกโปรเจกต์?',
+              message: `พบข้อมูล ${parsed.projects.length} โปรเจกต์ ข้อมูลเดิมในเครื่องจะถูกแทนที่ทั้งหมด`,
+              confirmText: 'นำเข้าทั้งหมด',
+              isDanger: false,
+              onConfirm: () => {
+                appState = { activeProjectId: parsed.activeProjectId || (parsed.projects[0] && parsed.projects[0].id) || null, projects: parsed.projects };
+                inspectDraft = {};
+                expandedLogIds.clear();
+                saveState();
+                openAllProjectsView();
+                showToast(`นำเข้า ${parsed.projects.length} โปรเจกต์เรียบร้อยแล้ว`);
+              },
+            });
+          } else if (parsed && parsed.project) {
+            const incoming = { ...parsed.project, id: generateId('proj') };
+            showConfirmModal({
+              title: 'นำเข้าโปรเจกต์นี้?',
+              message: `เพิ่มโปรเจกต์ "${incoming.name}" เข้าสู่ระบบหรือไม่?`,
+              confirmText: 'นำเข้าโปรเจกต์',
+              isDanger: false,
+              onConfirm: () => {
+                appState.projects.unshift(incoming);
+                saveState();
+                openProjectWorkspace(incoming.id, 'dashboard');
+                showToast(`นำเข้าโปรเจกต์ "${incoming.name}" เรียบร้อยแล้ว`);
+              },
+            });
+          } else {
+            showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
+          }
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 11. GOOGLE SHEETS CLOUD SYNC (APPS SCRIPT)
+    // =========================================================================
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          cloudConfig = {
+            url: parsed.url || '',
+            autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
+            lastSyncAt: parsed.lastSyncAt || null,
+          };
+        }
+      } catch (err) {
+        console.error('loadCloudConfig error:', err);
+      }
+      cloudSyncState = getActiveGasUrl() ? (navigator.onLine ? 'synced' : 'offline') : 'disconnected';
+    }
+
+    function saveCloudConfig() {
+      try {
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      } catch (err) {
+        console.error('saveCloudConfig error:', err);
+      }
+    }
+
+    function getActiveGasUrl() {
+      const saved = (cloudConfig.url || '').trim();
+      return saved || (DEFAULT_GAS_URL || '').trim();
+    }
+
+    function renderCloudStatusBar() {
+      const url = getActiveGasUrl();
+      const dot = document.getElementById('cloud-status-dot');
+      const text = document.getElementById('cloud-status-text');
+      const pullBtn = document.getElementById('btn-cloud-pull');
+      const pushBtn = document.getElementById('btn-cloud-push');
+      const modalDot = document.getElementById('modal-cloud-dot');
+      const modalStatus = document.getElementById('modal-cloud-status');
+      const modalLastSync = document.getElementById('modal-cloud-last-sync');
+
+      let dotClass = 'bg-slate-400';
+      let label = 'ยังไม่เชื่อมต่อ Google Sheets';
+
+      if (!url) {
+        cloudSyncState = 'disconnected';
+        label = 'ยังไม่เชื่อมต่อ Google Sheets (เก็บข้อมูลในเครื่องเท่านั้น)';
+      } else if (!navigator.onLine || cloudSyncState === 'offline') {
+        dotClass = 'bg-amber-400';
+        label = 'ออฟไลน์ — เก็บในเครื่องและจะซิงค์เมื่อต่อเน็ต';
+      } else if (cloudSyncState === 'syncing') {
+        dotClass = 'bg-sky-400 animate-pulse';
+        label = 'กำลังซิงค์กับ Google Sheets...';
+      } else if (cloudSyncState === 'error') {
+        dotClass = 'bg-rose-500';
+        label = `ผิดพลาด${cloudSyncErrorMsg ? `: ${cloudSyncErrorMsg}` : ''}`;
+      } else {
+        dotClass = 'bg-emerald-400';
+        label = cloudConfig.lastSyncAt
+          ? `ซิงค์แล้ว ${formatTimeHHMM(cloudConfig.lastSyncAt)} น.${cloudConfig.autoSync ? ' (Auto-Sync)' : ''}`
+          : 'เชื่อมต่อ Google Sheets พร้อมใช้งาน';
+      }
+
+      if (dot) dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`;
+      if (text) text.textContent = label;
+      if (pullBtn) pullBtn.disabled = !url || cloudSyncState === 'syncing';
+      if (pushBtn) pushBtn.disabled = !url || cloudSyncState === 'syncing';
+      if (modalDot) modalDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`;
+      if (modalStatus) modalStatus.textContent = label;
+      if (modalLastSync) modalLastSync.textContent = cloudConfig.lastSyncAt ? `${formatTimeHHMM(cloudConfig.lastSyncAt)} น.` : '-';
+    }
+
+    function scheduleAutoSync() {
+      if (!getActiveGasUrl() || !cloudConfig.autoSync) return;
+      if (autoSyncTimer) clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        pushToCloud({ silent: true });
+      }, 1500);
+    }
+
+    async function pushToCloud({ silent = false } = {}) {
+      const url = getActiveGasUrl();
+      if (!url) {
+        if (!silent) showToast('กรุณาตั้งค่า Google Apps Script URL ก่อน', 'error');
+        return false;
+      }
+      if (!navigator.onLine) {
+        cloudSyncState = 'offline';
+        renderCloudStatusBar();
+        if (!silent) showToast('อุปกรณ์ออฟไลน์ ข้อมูลถูกเก็บในเครื่องแล้ว', 'info');
+        return false;
+      }
+
+      cloudSyncState = 'syncing';
+      cloudSyncErrorMsg = '';
+      renderCloudStatusBar();
+
+      try {
+        const nowIso = new Date().toISOString();
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'save', updatedAt: nowIso, data: appState }),
+          redirect: 'follow',
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.status !== 'ok') throw new Error(json.message || 'Save failed');
+
+        cloudConfig.lastSyncAt = json.updatedAt || nowIso;
+        saveCloudConfig();
+        cloudSyncState = 'synced';
+        renderCloudStatusBar();
+        if (!silent) showToast('บันทึกข้อมูลขึ้น Google Sheets เรียบร้อยแล้ว');
+        return true;
+      } catch (err) {
+        console.error('pushToCloud error:', err);
+        cloudSyncState = 'error';
+        cloudSyncErrorMsg = 'บันทึกไม่สำเร็จ';
+        renderCloudStatusBar();
+        if (!silent) showToast('บันทึกขึ้น Cloud ไม่สำเร็จ ตรวจสอบลิงก์และสิทธิ์ Deploy (Anyone)', 'error');
+        return false;
+      }
+    }
+
+    async function pullFromCloud({ silent = false, isAutoLoad = false } = {}) {
+      const url = getActiveGasUrl();
+      if (!url) {
+        if (!silent) showToast('กรุณาตั้งค่า Google Apps Script URL ก่อน', 'error');
+        return false;
+      }
+      if (!navigator.onLine) {
+        cloudSyncState = 'offline';
+        renderCloudStatusBar();
+        return false;
+      }
+
+      cloudSyncState = 'syncing';
+      cloudSyncErrorMsg = '';
+      renderCloudStatusBar();
+
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        if (json.status === 'empty' || !json.data) {
+          cloudSyncState = 'synced';
+          renderCloudStatusBar();
+          if (!silent) showToast('Google Sheets ยังว่างอยู่ กด "บันทึกขึ้น Cloud" เพื่อส่งข้อมูลชุดแรกได้เลย', 'info');
+          return true;
+        }
+        if (json.status !== 'ok' || !Array.isArray(json.data.projects)) {
+          throw new Error(json.message || 'Invalid data');
+        }
+
+        appState = json.data;
+        if (appState.projects.length > 0 && !appState.projects.some((p) => p.id === appState.activeProjectId)) {
+          appState.activeProjectId = appState.projects[0].id;
+        }
+        inspectDraft = {};
+        expandedLogIds.clear();
+        saveState(true);
+
+        cloudConfig.lastSyncAt = json.updatedAt || new Date().toISOString();
+        saveCloudConfig();
+        cloudSyncState = 'synced';
+        renderCloudStatusBar();
+        renderAll();
+
+        if (!silent) showToast(`ดึงข้อมูลล่าสุดแล้ว (${appState.projects.length} โปรเจกต์)`);
+        else if (isAutoLoad) showToast('ซิงค์ข้อมูลล่าสุดจาก Google Sheets แล้ว', 'info');
+        return true;
+      } catch (err) {
+        console.error('pullFromCloud error:', err);
+        cloudSyncState = 'error';
+        cloudSyncErrorMsg = 'ดึงข้อมูลไม่สำเร็จ';
+        renderCloudStatusBar();
+        if (!silent) showToast('ดึงข้อมูลจาก Cloud ไม่สำเร็จ กรุณาตรวจสอบลิงก์', 'error');
+        return false;
+      }
+    }
+
+    function openCloudSyncModal() {
+      document.getElementById('input-gas-url').value = getActiveGasUrl();
+      document.getElementById('toggle-auto-sync').checked = cloudConfig.autoSync;
+      document.getElementById('gas-code-snippet').value = GAS_CODE_TEMPLATE;
+      renderCloudStatusBar();
+      openModal('modal-cloud-sync');
+    }
+
+    async function handleTestAndSaveGasUrl() {
+      const url = (document.getElementById('input-gas-url').value || '').trim();
+      if (!url || !url.startsWith('https://')) {
+        return showToast('กรุณาวางลิงก์ Web App URL ที่ขึ้นต้นด้วย https://', 'error');
+      }
+      const btn = document.getElementById('btn-test-save-gas');
+      btn.disabled = true;
+      btn.textContent = 'กำลังทดสอบการเชื่อมต่อ...';
+
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.status !== 'ok' && json.status !== 'empty') throw new Error(json.message || 'Invalid response');
+
+        cloudConfig.url = url;
+        saveCloudConfig();
+        cloudSyncState = 'synced';
+        renderCloudStatusBar();
+        showToast('เชื่อมต่อ Google Sheets สำเร็จและบันทึกแล้ว!');
+
+        if (json.status === 'ok' && json.data && Array.isArray(json.data.projects)) {
+          showConfirmModal({
+            title: 'พบข้อมูลใน Google Sheets',
+            message: `พบ ${json.data.projects.length} โปรเจกต์บน Google Sheets ต้องการโหลดมาทับข้อมูลในเครื่องนี้เลยหรือไม่?`,
+            confirmText: 'โหลดจาก Cloud',
+            isDanger: false,
+            onConfirm: () => pullFromCloud({ silent: false }),
+          });
+        }
+      } catch (err) {
+        showToast('เชื่อมต่อไม่สำเร็จ! ตรวจสอบว่า Deploy เป็น Web app และสิทธิ์เป็น Anyone', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'ทดสอบการเชื่อมต่อและบันทึก';
+      }
+    }
+
+    function handleDisconnectGas() {
+      cloudConfig.url = '';
+      cloudConfig.lastSyncAt = null;
+      saveCloudConfig();
+      document.getElementById('input-gas-url').value = DEFAULT_GAS_URL || '';
+      cloudSyncState = getActiveGasUrl() ? 'synced' : 'disconnected';
+      renderCloudStatusBar();
+      showToast('ตัดการเชื่อมต่อ Google Sheets แล้ว', 'info');
+    }
+
+    function handleToggleAutoSync(checked) {
+      cloudConfig.autoSync = Boolean(checked);
+      saveCloudConfig();
+      renderCloudStatusBar();
+      showToast(checked ? 'เปิด Auto-Sync แล้ว' : 'ปิด Auto-Sync แล้ว', 'info');
+    }
+
+    function confirmManualPull() {
+      if (!getActiveGasUrl()) return showToast('กรุณาเชื่อมต่อและบันทึก URL ก่อน', 'error');
+      showConfirmModal({
+        title: 'โหลดข้อมูลจาก Cloud ทับเครื่องนี้?',
+        message: 'ข้อมูลโปรเจกต์ในเบราว์เซอร์เครื่องนี้จะถูกแทนที่ด้วยข้อมูลล่าสุดจาก Google Sheets',
+        confirmText: 'โหลดทับเครื่องนี้',
+        isDanger: false,
+        onConfirm: () => pullFromCloud({ silent: false }),
+      });
+    }
+
+    function toggleGasCodeHelper() {
+      const body = document.getElementById('gas-code-helper-body');
+      const arrow = document.getElementById('gas-helper-arrow');
+      const isHidden = body.classList.toggle('hidden');
+      if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
+    }
+
+    function copyGasCodeSnippet() {
+      copyTextToClipboard(GAS_CODE_TEMPLATE, 'คัดลอกโค้ด Apps Script (Code.gs) แล้ว!');
+    }
+
+    window.addEventListener('online', () => {
+      if (getActiveGasUrl()) { cloudSyncState = 'synced'; renderCloudStatusBar(); }
+    });
+    window.addEventListener('offline', () => {
+      if (getActiveGasUrl()) { cloudSyncState = 'offline'; renderCloudStatusBar(); }
+    });
+
+    // =========================================================================
+    // 12. SETTINGS & BOOTSTRAP
+    // =========================================================================
+    function openSettingsModal() { openModal('modal-settings'); }
+
+    function confirmResetToSample() {
+      closeModal('modal-settings');
+      showConfirmModal({
+        title: 'รีเซ็ตเป็น 2 โปรเจกต์ตัวอย่าง?',
+        message: 'ข้อมูลโปรเจกต์ทั้งหมดในเครื่องจะถูกแทนที่ด้วย 2 โปรเจกต์ตัวอย่าง ต้องการดำเนินการต่อหรือไม่?',
+        confirmText: 'รีเซ็ตข้อมูล',
+        isDanger: true,
+        onConfirm: () => {
+          appState = createInitialData();
+          inspectDraft = {};
+          expandedLogIds.clear();
+          saveState();
+          openAllProjectsView();
+          showToast('โหลดข้อมูล 2 โปรเจกต์ตัวอย่างเรียบร้อยแล้ว');
+        },
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadCloudConfig();
+      loadState();
+      if (appState.projects.length > 0) {
+        openProjectWorkspace(appState.activeProjectId, 'dashboard');
+      } else {
+        openAllProjectsView();
+      }
+      renderCloudStatusBar();
+
+      if (getActiveGasUrl() && navigator.onLine) {
+        pullFromCloud({ silent: true, isAutoLoad: true });
+      }
+    });
+  </script>
+</body>
+</html>
